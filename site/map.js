@@ -5,8 +5,8 @@
 const BASEMAP = "https://tiles.openfreemap.org/styles/positron";
 // We repaint the basemap in our own colours, so only the readings stand out.
 const PALETTES = {
-  light: { land: "#eef0fb", green: "#e4e8f6", sea: "#c3c9f0", road: "#d3d7ee", border: "#8f95c9", ink: "#16183d", quiet: "#5c5f85", paper: "#ffffff", building: "#c9cef0", rim: "#16183d99" },
-  dark: { land: "#23265c", green: "#262a65", sea: "#0f1030", road: "#363a7c", border: "#666bb5", ink: "#ffffff", quiet: "#a6a9d6", paper: "#0f1030", building: "#4a4f9c", rim: "#0f1030" },
+  light: { land: "#f5f5f5", green: "#ededed", sea: "#d3d6d8", road: "#dedede", border: "#a3a3a3", ink: "#111111", quiet: "#636363", paper: "#ffffff", building: "#d9d9d9", rim: "#11111199" },
+  dark: { land: "#1c1c1c", green: "#202020", sea: "#090909", road: "#303030", border: "#5e5e5e", ink: "#ffffff", quiet: "#a3a3a3", paper: "#090909", building: "#4a4a4a", rim: "#090909" },
 };
 const INDIA = [[68, 7], [97, 35.8]];
 const INDIA_PADDING = { top: 16, left: 12, right: 12, bottom: 48 }; // keeps the south clear of the credits
@@ -109,7 +109,7 @@ const cityMap = {
       map.setPaintProperty(id, "line-color",
         id.startsWith("boundary") ? colors.border : id === "waterway" ? colors.sea : colors.road);
     }
-    if (type === "symbol") {
+    if (type === "symbol" && !id.includes("shield")) { // road signs keep their own colours
       map.setPaintProperty(id, "text-color", colors.quiet);
       map.setPaintProperty(id, "text-halo-color", colors.paper);
     }

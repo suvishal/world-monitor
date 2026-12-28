@@ -65,7 +65,7 @@ const KINDS = {
       rain_next_3_days: ["Next 3 days", " mm"], wettest_next_day: ["Wettest day ahead", " mm"],
     },
     levels: [
-      { max: 0.09, name: "No rain", color: "#d5dcf2", advice: "No rain expected today." },
+      { max: 0.09, name: "No rain", color: "#dde3e8", advice: "No rain expected today." },
       { max: 64.4, name: "Light to moderate rain", color: "#8cc3ff", advice: "Some rain today." },
       { max: 115.5, name: "Heavy rain", color: "#4796f5", advice: "Waterlogging is possible. Allow extra travel time." },
       { max: 204.4, name: "Very heavy rain", color: "#2563d6", ink: "#fff", advice: "Flooding is possible in low areas. Follow local warnings." },

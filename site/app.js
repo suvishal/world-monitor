@@ -5,7 +5,7 @@ const STALE_AFTER = 3 * HOUR;       // the same limit as the collector
 const REFRESH_EVERY = 10 * 60 * 1000;
 const HISTORY_DAYS = 7;
 const HEADLINES = 5;
-const GREY = { light: ["#c4c6d8", "#16183d"], dark: ["#50537a", "#ffffff"] };
+const GREY = { light: ["#cfcfcf", "#111111"], dark: ["#5a5a5a", "#ffffff"] };
 
 const COLORS = ["var(--series-1)", "var(--series-2)"];
 const TABS = { cities: "Cities", news: "News", cameras: "Cameras" };
