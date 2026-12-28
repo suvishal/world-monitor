@@ -1,18 +1,1 @@
-{
- "checked_at": "2026-12-28T15:35:52Z",
- "overall": "ok",
- "sources": {
-  "air": {
-   "succeeded": 20,
-   "failed": 0,
-   "last_success_at": "2026-12-28T15:35:52Z",
-   "errors": {}
-  },
-  "heat": {
-   "succeeded": 20,
-   "failed": 0,
-   "last_success_at": "2026-12-28T15:35:52Z",
-   "errors": {}
-  }
- }
-}
+{"checked_at":"2026-12-28T17:38:47Z","kinds":{"air":{"succeeded":124,"failed":0,"last_success_at":"2026-12-28T17:38:47Z","errors":{}},"heat":{"succeeded":124,"failed":0,"last_success_at":"2026-12-28T17:38:47Z","errors":{}},"water":{"succeeded":124,"failed":0,"last_success_at":"2026-12-28T17:38:47Z","errors":{}}},"overall":"ok"}
