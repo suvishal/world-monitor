@@ -23,6 +23,9 @@
 | `HTTP 400` | Our request is wrong, or the API changed | Compare `collector/fetch.py` with the [API docs](https://open-meteo.com/en/docs) |
 | `is missing`, `is outside` | The response changed, or the data is bad | Open the API URL in a browser and compare it with `tests/samples/` |
 | `simulated failure` | Someone ran the failure drill | Run the workflow again with `none` |
+| `not requested, the source is failing` | We stopped after a 429 or 5 failures in a row | Look at the reason that follows it |
+
+Heat and water come from the same request, so they normally fail together.
 
 ## B. Data is stale but nothing failed
 
@@ -41,6 +44,14 @@ This is upstream, so there is nothing to fix here. Do not raise the 3-hour limit
 
 - **`deploy` is red:** check that **Settings → Pages → Source** is **GitHub Actions**, then run it again.
 - **Cities show but the background map is blank:** OpenStreetMap tiles are unavailable. Our data is not affected.
+
+## E. News is missing or old
+
+Open the health badge to see the last success for each topic.
+
+- **`HTTP 429`:** GDELT allows very few requests, and GitHub's machines are shared. Each topic is tried twice
+  per run and again every hour. Old headlines stay for up to 7 days. Readings are not affected.
+- **Wrong city:** add a `news_as` list to that city in `collector/cities.json`, as Anand has.
 
 ## Failure drill
 

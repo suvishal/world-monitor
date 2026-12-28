@@ -1,6 +1,7 @@
 # World Monitor
 
-A public map of estimated air quality and heat for 20 major Indian cities, refreshed about every hour.
+A public map of estimated air quality, heat and rainfall for 124 Indian cities, refreshed about every hour,
+with local headlines refreshed about every 4 hours.
 
 **Live map:** https://suvishal.github.io/world-monitor/
 
@@ -13,6 +14,7 @@ flowchart LR
   T["GitHub Actions<br>hourly or manual"] --> C["Collector<br>Python"]
   W["Open-Meteo<br>weather API"] --> C
   A["Open-Meteo<br>air quality API"] --> C
+  N["GDELT<br>news index"] --> C
   C --> F["JSON files<br>in this repo"]
   F --> P["GitHub Pages"]
   P --> B["Map in<br>your browser"]
@@ -27,10 +29,12 @@ flowchart LR
 |---|---|
 | `collector/fetch.py` | HTTP requests, timeouts and retries |
 | `collector/readings.py` | Parsing, validation and unusual-reading rules |
+| `collector/news.py` | Finds headlines and matches them to cities |
 | `collector/storage.py` | JSON files and the duplicate check |
 | `collector/main.py` | Runs one collection and works out system health |
 | `site/data/latest.json` | Newest reading per city, for the map |
-| `site/data/history/YYYY-MM-DD.json` | Every reading, one file per UTC day |
+| `site/data/history/<city>.json` | One city's last 8 days, for the charts |
+| `site/data/news.json` | Headlines from the last 7 days |
 | `site/data/status.json` | System health: what worked, what failed and why |
 
 ## Key decisions
@@ -38,10 +42,14 @@ flowchart LR
 | Decision | Why | Cost |
 |---|---|---|
 | Files instead of a database | Free, no server to run, and Git keeps every version | Poor for complex queries or frequent writes |
-| One request per city per API | A failure affects one city only | 40 requests an hour instead of 2 |
+| One request per city per API | A failure affects one city only | 248 requests an hour (5,952 a day; the free limit is 10,000) |
+| One history file per city | Opening a city downloads one small file, not every city's data | Older days are only in the Git history |
+| Heat and rainfall from one request | No extra API calls | If weather fails, both go stale |
+| 3 broad news searches, matched to cities by us | GDELT refuses frequent requests, so 372 separate searches would fail | Matching by keyword is imperfect |
+| News never affects the health badge | A missing headline is not a wrong reading | News problems only show inside the badge |
 | All-or-nothing readings | Never mixes values from different times | One bad field rejects the whole reading |
 | Retry only timeouts, network errors, invalid JSON and 5xx (3 attempts) | These are often temporary. A 4xx is not | A few seconds slower during trouble |
-| Stop asking a source after HTTP 429 | It is refusing us, not one city | Remaining cities wait for the next run |
+| Stop asking a source after HTTP 429, or 5 failures in a row | The source is failing, not one city | Remaining cities wait for the next run |
 | Reading identity = city + kind + source time | Running twice cannot create duplicates | If the model revises an hour, we keep the first value |
 | Freshness checked in the collector **and** the browser | If the collector dies, it cannot write "stale" itself | The 3-hour limit lives in two files |
 | Total outage fails the run *after* publishing | The map shows stale data and the run still turns red | None worth noting |
@@ -54,13 +62,26 @@ The map then shows the last real value in grey with its original time. If there 
 A reading is **unusual** if:
 
 - US AQI is above 200 ("Very unhealthy" or worse).
+- Rain today, or on any of the next 3 days, is 64.5 mm or more ("Heavy" for India's weather department).
 - Feels-like temperature is 41°C or more (the "Danger" band of the US heat index).
 - PM2.5 is at least double the city's 7-day median **and** at least 35 µg/m³ above it.
   This needs 48 earlier readings, so it starts after about two days.
 
 These are simple project rules, not health advice.
 
+## Cities
+
+8 tier 1 and 116 tier 2 cities. "Tier" has no single legal definition, so this uses the government's
+house-rent classes (X is tier 1, Y is tier 2) as listed on
+[Wikipedia](https://en.wikipedia.org/wiki/Classification_of_Indian_cities), which may differ slightly
+from the official order. Coordinates come from Open-Meteo's geocoding API.
+
 ## Limitations
+
+- **Water shows rainfall, not water level.** On 2026-12-28 the two official reservoir sources could not be
+  used from GitHub's machines: India-WRIS timed out and the Central Water Commission site answered HTTP 401.
+- Headlines are matched by city name. Cities that share a name with another place or person can be matched wrongly,
+  small cities will often have none, and only English headlines are searched.
 
 - Outside Europe, the air model has a grid of about 45 km and updates every 12 hours. It cannot show neighbourhood differences.
 - The AQI comes directly from Open-Meteo. It covers gases as well as particles, and may not match the PM values shown for the same hour.
@@ -68,7 +89,7 @@ These are simple project rules, not health advice.
 - Open-Meteo limits free use by IP address. GitHub's machines are shared, so other users could use up the limit.
 - The free API is for non-commercial use only: no ads or subscriptions.
 - History starts on the day the collector first ran. Past days are not backfilled.
-- Data files grow forever. This is fine for a long while, but not permanently.
+- The Git history grows with every run. It will need trimming one day.
 - Borders are drawn by OpenStreetMap and may differ from India's official maps.
 
 ## Run it yourself
