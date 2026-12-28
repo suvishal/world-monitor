@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-28T15:07:00Z",
+ "generated_at": "2026-12-28T15:33:32Z",
  "cities": [
   {
    "id": "delhi",
@@ -20,11 +20,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 15.0,
-     "feels_like": 14.6
+     "temperature": 14.7,
+     "feels_like": 14.3
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -49,11 +49,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 23.2,
-     "feels_like": 23.7
+     "temperature": 23.1,
+     "feels_like": 23.4
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -80,11 +80,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 22.3,
-     "feels_like": 25.4
+     "temperature": 21.9,
+     "feels_like": 24.9
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -112,8 +112,8 @@
      "temperature": 27.0,
      "feels_like": 30.5
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -138,11 +138,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 23.9,
-     "feels_like": 24.2
+     "temperature": 23.6,
+     "feels_like": 23.9
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -167,11 +167,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 24.1,
-     "feels_like": 24.9
+     "temperature": 23.7,
+     "feels_like": 24.6
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -196,11 +196,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 23.8,
+     "temperature": 23.7,
      "feels_like": 26.7
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -225,11 +225,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 20.1,
-     "feels_like": 17.2
+     "temperature": 19.5,
+     "feels_like": 16.6
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -254,11 +254,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 24.5,
-     "feels_like": 25.5
+     "temperature": 24.1,
+     "feels_like": 25.0
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -283,11 +283,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 16.8,
-     "feels_like": 14.1
+     "temperature": 16.4,
+     "feels_like": 13.9
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -312,11 +312,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 18.7,
-     "feels_like": 21.4
+     "temperature": 18.3,
+     "feels_like": 20.8
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -341,11 +341,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 19.5,
-     "feels_like": 22.0
+     "temperature": 19.1,
+     "feels_like": 21.5
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -370,11 +370,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 23.4,
-     "feels_like": 25.0
+     "temperature": 23.1,
+     "feels_like": 24.7
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -399,11 +399,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 22.7,
-     "feels_like": 22.7
+     "temperature": 22.5,
+     "feels_like": 22.4
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -428,11 +428,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 20.7,
-     "feels_like": 20.8
+     "temperature": 20.3,
+     "feels_like": 20.6
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -457,11 +457,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 18.0,
-     "feels_like": 19.9
+     "temperature": 17.8,
+     "feels_like": 19.8
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -486,11 +486,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 21.2,
-     "feels_like": 19.1
+     "temperature": 20.9,
+     "feels_like": 18.8
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -516,10 +516,10 @@
    "heat": {
     "values": {
      "temperature": 29.2,
-     "feels_like": 33.5
+     "feels_like": 33.4
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -544,11 +544,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 19.8,
-     "feels_like": 21.7
+     "temperature": 19.3,
+     "feels_like": 21.3
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -573,11 +573,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 22.5,
+     "temperature": 22.2,
      "feels_like": 25.4
     },
-    "source_time": "2026-12-28T15:00:00Z",
-    "collected_at": "2026-12-28T15:07:00Z",
+    "source_time": "2026-12-28T15:30:00Z",
+    "collected_at": "2026-12-28T15:33:32Z",
     "flags": [],
     "stale": false,
     "stale_reason": null

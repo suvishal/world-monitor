@@ -922,5 +922,225 @@
    "feels_like": 25.4
   },
   "flags": []
+ },
+ {
+  "city": "delhi",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 14.7,
+   "feels_like": 14.3
+  },
+  "flags": []
+ },
+ {
+  "city": "mumbai",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 23.1,
+   "feels_like": 23.4
+  },
+  "flags": []
+ },
+ {
+  "city": "kolkata",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 21.9,
+   "feels_like": 24.9
+  },
+  "flags": []
+ },
+ {
+  "city": "chennai",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 27.0,
+   "feels_like": 30.5
+  },
+  "flags": []
+ },
+ {
+  "city": "bengaluru",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 23.6,
+   "feels_like": 23.9
+  },
+  "flags": []
+ },
+ {
+  "city": "hyderabad",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 23.7,
+   "feels_like": 24.6
+  },
+  "flags": []
+ },
+ {
+  "city": "visakhapatnam",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 23.7,
+   "feels_like": 26.7
+  },
+  "flags": []
+ },
+ {
+  "city": "ahmedabad",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 19.5,
+   "feels_like": 16.6
+  },
+  "flags": []
+ },
+ {
+  "city": "pune",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 24.1,
+   "feels_like": 25.0
+  },
+  "flags": []
+ },
+ {
+  "city": "jaipur",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 16.4,
+   "feels_like": 13.9
+  },
+  "flags": []
+ },
+ {
+  "city": "lucknow",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 18.3,
+   "feels_like": 20.8
+  },
+  "flags": []
+ },
+ {
+  "city": "kanpur",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 19.1,
+   "feels_like": 21.5
+  },
+  "flags": []
+ },
+ {
+  "city": "nagpur",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 23.1,
+   "feels_like": 24.7
+  },
+  "flags": []
+ },
+ {
+  "city": "indore",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 22.5,
+   "feels_like": 22.4
+  },
+  "flags": []
+ },
+ {
+  "city": "bhopal",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 20.3,
+   "feels_like": 20.6
+  },
+  "flags": []
+ },
+ {
+  "city": "patna",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 17.8,
+   "feels_like": 19.8
+  },
+  "flags": []
+ },
+ {
+  "city": "surat",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 20.9,
+   "feels_like": 18.8
+  },
+  "flags": []
+ },
+ {
+  "city": "kochi",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 29.2,
+   "feels_like": 33.4
+  },
+  "flags": []
+ },
+ {
+  "city": "guwahati",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 19.3,
+   "feels_like": 21.3
+  },
+  "flags": []
+ },
+ {
+  "city": "bhubaneswar",
+  "kind": "heat",
+  "source_time": "2026-12-28T15:30:00Z",
+  "collected_at": "2026-12-28T15:33:32Z",
+  "values": {
+   "temperature": 22.2,
+   "feels_like": 25.4
+  },
+  "flags": []
  }
 ]
