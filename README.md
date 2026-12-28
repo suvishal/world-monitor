@@ -84,6 +84,7 @@ from the official order. Coordinates come from Open-Meteo's geocoding API.
   used from GitHub's machines: India-WRIS timed out and the Central Water Commission site answered HTTP 401.
 - Headlines are matched by city name. Cities that share a name with another place or person can be matched wrongly,
   small cities will often have none, and only English headlines are searched.
+- GDELT often refuses GitHub's shared machines, so a topic can take several hourly tries to refresh.
 
 - Outside Europe, the air model has a grid of about 45 km and updates every 12 hours. It cannot show neighbourhood differences.
 - The AQI comes directly from Open-Meteo. It covers gases as well as particles, and may not match the PM values shown for the same hour.

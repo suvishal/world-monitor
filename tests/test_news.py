@@ -62,7 +62,7 @@ def test_refreshes_every_four_hours(now):
     assert len(calls) == 6
 
 
-def test_failed_topic_is_tried_once_more(now):
+def test_one_failed_topic_does_not_stop_the_others(now):
     calls = []
 
     def search(topic):
@@ -72,9 +72,13 @@ def test_failed_topic_is_tried_once_more(now):
         return []
 
     news = update({}, now, search)
-    assert calls == ["air", "heat", "water", "air"]
+    assert calls == ["air", "heat", "water"]
     assert news["topics"]["air"]["error"] == "HTTP 429"
     assert news["topics"]["heat"]["error"] is None
+
+    calls.clear()
+    update(news, now + timedelta(hours=1), search)
+    assert calls == ["air"]  # only the failed topic is tried again
 
 
 def test_failed_search_keeps_old_headlines_and_is_retried_next_hour(now):

@@ -50,8 +50,8 @@ This is upstream, so there is nothing to fix here. Do not raise the 3-hour limit
 Open the health badge to see the last success for each topic, then the newest **News** run in the Actions tab.
 New headlines reach the map at the next **Collect and publish** run.
 
-- **`HTTP 429`:** GDELT allows very few requests, and GitHub's machines are shared. Each topic is tried twice
-  per run and again every hour. Old headlines stay for up to 7 days. Readings are not affected.
+- **`HTTP 429`:** GDELT allows very few requests, and GitHub's machines are shared. Each topic is tried once
+  per run and again an hour later, usually from another machine. Several refusals in a row are normal. Old headlines stay for up to 7 days. Readings are not affected.
 - **Wrong city:** add a `news_as` list to that city in `collector/cities.json`, as Anand has.
 
 ## Failure drill

@@ -50,27 +50,22 @@ class NewsError(Exception):
 def update_news(old, cities, now, search=None, pause=time.sleep):
     """Return fresh news data. Topics refreshed under 4 hours ago are left alone.
 
-    A failed topic is tried once more, then keeps its earlier headlines until
-    the next hourly run tries again.
+    A failed topic keeps its earlier headlines and is tried again by the next
+    hourly run. Retrying at once does not help: GDELT limits each machine, and
+    GitHub's are shared, so what helps is time and a different machine.
     """
     search = search or search_gdelt
     topics = {topic: dict(old.get("topics", {}).get(topic, {})) for topic in TOPICS}
     articles = list(old.get("articles", []))
-    queue = [topic for topic in TOPICS if _is_due(topics[topic], now)]
-    second_try = set()
-    first = True
-    while queue:
-        topic = queue.pop(0)
-        if not first:
+    due = [topic for topic in TOPICS if _is_due(topics[topic], now)]
+    due.sort(key=lambda topic: topics[topic].get("last_success_at") or "")  # most overdue first
+    for number, topic in enumerate(due):
+        if number > 0:
             pause(PAUSE_SECONDS)
-        first = False
         try:
             found = [make_article(topic, item, cities) for item in search(topic)]
         except NewsError as error:
             topics[topic]["error"] = str(error)
-            if topic not in second_try:
-                second_try.add(topic)
-                queue.append(topic)
             continue
         articles += [article for article in found if article]
         topics[topic] = {"last_success_at": to_text(now), "error": None}
