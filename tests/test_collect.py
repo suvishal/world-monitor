@@ -7,7 +7,8 @@ from datetime import timedelta
 import pytest
 
 from collector.fetch import FetchError, RateLimited
-from collector.main import CITIES_FILE, GIVE_UP_AFTER, collect
+from collector.main import GIVE_UP_AFTER, collect
+from collector.storage import CITIES_FILE
 
 
 def city(city_id):

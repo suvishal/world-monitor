@@ -5,8 +5,8 @@ from datetime import timedelta
 
 import pytest
 
-from collector.main import CITIES_FILE
 from collector.news import KEEP_NATIONAL, NewsError, cities_in, make_article, update_news
+from collector.storage import CITIES_FILE
 
 CITIES = json.loads(CITIES_FILE.read_text())
 

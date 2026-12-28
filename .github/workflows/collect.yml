@@ -12,7 +12,7 @@ on:
         default: none
   push:                     # publish straight away when the code changes
     branches: [main]
-    paths: ["site/**", "collector/**", ".github/workflows/collect.yml"]
+    paths: ["site/**", "collector/**", "!collector/news.py", ".github/workflows/collect.yml"]
 
 # Never let two runs write the data files at the same time.
 concurrency:

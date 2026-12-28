@@ -1,17 +1,11 @@
-"""Collects one round of readings and news. Run with: python -m collector.main"""
+"""Collects one round of readings. Run with: python -m collector.main"""
 
 import os
 from datetime import datetime, timezone
-from pathlib import Path
 
 from collector.fetch import SOURCES, FetchError, RateLimited, fetch
-from collector.news import update_news
 from collector.readings import InvalidReading, find_flags, is_old, parse, to_text
-from collector.storage import add_to_history, read_json, write_json
-
-ROOT = Path(__file__).resolve().parent.parent
-CITIES_FILE = ROOT / "collector" / "cities.json"
-DATA_DIR = ROOT / "site" / "data"
+from collector.storage import CITIES_FILE, DATA_DIR, add_to_history, read_json, write_json
 
 GIVE_UP_AFTER = 5  # failed requests in a row mean the source is down, not the cities
 
@@ -131,9 +125,8 @@ def _overall(cities, kinds):
 
 
 def main():
-    cities = read_json(CITIES_FILE, [])
     status = collect(
-        cities=cities,
+        cities=read_json(CITIES_FILE, []),
         data_dir=DATA_DIR,
         now=datetime.now(timezone.utc),
         simulate_failure=os.environ.get("SIMULATE_FAILURE") or "none",
@@ -143,14 +136,6 @@ def main():
         print(f"{kind}: {health['succeeded']} succeeded, {health['failed']} failed")
         for city_id, error in health["errors"].items():
             print(f"  {city_id}: {error}")
-
-    # News comes last and is separate: a news problem must never affect readings.
-    news_file = DATA_DIR / "news.json"
-    news = update_news(read_json(news_file, {}), cities, datetime.now(timezone.utc))
-    write_json(news_file, news)
-    print(f"news: {len(news['articles'])} headlines")
-    for topic, state in news["topics"].items():
-        print(f"  {topic}: {state.get('error') or 'ok'}")
 
 
 if __name__ == "__main__":

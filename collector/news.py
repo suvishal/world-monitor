@@ -1,8 +1,10 @@
-"""Finds recent headlines about air, heat and water for each city.
+"""Finds recent headlines for each city. Run with: python -m collector.news
 
 GDELT, a free news index, allows very few requests. So we make one broad search
 per topic and sort the headlines into cities ourselves, instead of making a
 separate search for every city.
+
+This runs apart from the readings, so slow news can never delay them.
 """
 
 import json
@@ -14,6 +16,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 
 from collector.readings import from_text, to_text
+from collector.storage import CITIES_FILE, DATA_DIR, read_json, write_json
 
 URL = "https://api.gdeltproject.org/api/v2/doc/doc"
 TIMEOUT_SECONDS = 30
@@ -145,3 +148,21 @@ def tidy(articles, now):
                 continue
         kept.append(article)
     return kept
+
+
+def main():
+    path = DATA_DIR / "news.json"
+    old = read_json(path, {})
+    now = datetime.now(timezone.utc)
+    if not any(_is_due(old.get("topics", {}).get(topic, {}), now) for topic in TOPICS):
+        print("news is less than 4 hours old, nothing to do")
+        return
+    news = update_news(old, read_json(CITIES_FILE, []), now)
+    write_json(path, news)
+    print(f"{len(news['articles'])} headlines")
+    for topic, state in news["topics"].items():
+        print(f"  {topic}: {state.get('error') or 'ok'}")
+
+
+if __name__ == "__main__":
+    main()

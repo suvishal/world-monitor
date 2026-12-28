@@ -3,8 +3,13 @@
 import json
 import os
 from datetime import timedelta
+from pathlib import Path
 
 from collector.readings import from_text
+
+ROOT = Path(__file__).resolve().parent.parent
+CITIES_FILE = ROOT / "collector" / "cities.json"
+DATA_DIR = ROOT / "site" / "data"
 
 KEEP_DAYS = 8  # the map shows 7 days; older readings remain in the Git history
 

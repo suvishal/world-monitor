@@ -23,6 +23,7 @@ flowchart LR
 1. GitHub Actions starts the collector at 17 minutes past each hour.
 2. The collector asks each API about each city, checks the answers and saves them as JSON.
 3. The same run commits the JSON and publishes the `site/` folder.
+   A separate **News** workflow checks hourly and refreshes any headlines older than about 4 hours.
 4. The browser loads the JSON and draws the map. There is no server or database.
 
 | Path | What it does |
@@ -46,6 +47,7 @@ flowchart LR
 | One history file per city | Opening a city downloads one small file, not every city's data | Older days are only in the Git history |
 | Heat and rainfall from one request | No extra API calls | If weather fails, both go stale |
 | 3 broad news searches, matched to cities by us | GDELT refuses frequent requests, so 372 separate searches would fail | Matching by keyword is imperfect |
+| News runs in its own workflow | Slow or refused news searches cannot delay or break the readings | New headlines appear at the next hourly publish |
 | News never affects the health badge | A missing headline is not a wrong reading | News problems only show inside the badge |
 | All-or-nothing readings | Never mixes values from different times | One bad field rejects the whole reading |
 | Retry only timeouts, network errors, invalid JSON and 5xx (3 attempts) | These are often temporary. A 4xx is not | A few seconds slower during trouble |
@@ -98,6 +100,10 @@ Needs Python 3.11 or newer. The collector has no dependencies.
 
 ```bash
 python -m collector.main
+```
+
+```bash
+python -m collector.news
 ```
 
 ```bash
