@@ -1,0 +1,11 @@
+/* Anek by Ek Type, Mumbai (OFL). The names-*.woff2 files hold only the letters in local-names.js. */
+@font-face { font-family: Anek; font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; src: url("anek-latin.woff2") format("woff2"); }
+@font-face { font-family: "Anek Names"; src: url("names-bangla.woff2") format("woff2"); unicode-range: U+0980-09FF, U+200C-200D; }
+@font-face { font-family: "Anek Names"; src: url("names-devanagari.woff2") format("woff2"); unicode-range: U+0900-097F, U+200C-200D; }
+@font-face { font-family: "Anek Names"; src: url("names-gujarati.woff2") format("woff2"); unicode-range: U+0A80-0AFF, U+200C-200D; }
+@font-face { font-family: "Anek Names"; src: url("names-gurmukhi.woff2") format("woff2"); unicode-range: U+0A00-0A7F, U+200C-200D; }
+@font-face { font-family: "Anek Names"; src: url("names-kannada.woff2") format("woff2"); unicode-range: U+0C80-0CFF, U+200C-200D; }
+@font-face { font-family: "Anek Names"; src: url("names-malayalam.woff2") format("woff2"); unicode-range: U+0D00-0D7F, U+200C-200D; }
+@font-face { font-family: "Anek Names"; src: url("names-odia.woff2") format("woff2"); unicode-range: U+0B00-0B7F, U+200C-200D; }
+@font-face { font-family: "Anek Names"; src: url("names-tamil.woff2") format("woff2"); unicode-range: U+0B80-0BFF, U+200C-200D; }
+@font-face { font-family: "Anek Names"; src: url("names-telugu.woff2") format("woff2"); unicode-range: U+0C00-0C7F, U+200C-200D; }

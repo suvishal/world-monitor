@@ -34,6 +34,8 @@ flowchart LR
 | `collector/storage.py` | JSON files and the duplicate check |
 | `collector/main.py` | Runs one collection and works out system health |
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
+| `site/skyline.js` | One bar per city, north to south |
+| `site/local-names.js` | Each city's name in its own script |
 | `site/map.js` | The map, its dots and the 3D view |
 | `site/kinds.js` | Levels, colours and advice for air, heat and water |
 | `site/cameras.json` | Hand-checked list of live cameras |
@@ -108,6 +110,7 @@ from the official order. Coordinates come from Open-Meteo's geocoding API.
   owners from channel names, not by contacting them. Two cameras send pictures every few minutes, not video.
 - The site cannot tell whether a camera is streaming right now. If it is offline, the player says so.
 - 3D buildings come from OpenStreetMap volunteers. Many are missing or have guessed heights.
+- Local city names: 97 of 124 match [GeoNames](https://www.geonames.org/). The other 27 have not been checked by a reader.
 - News is matched automatically, so a few headlines will be off topic. It is English only, and small cities
   often have none.
 - Outside Europe, the air model has a grid of about 45 km and updates every 12 hours. It cannot show neighbourhood differences.
@@ -158,4 +161,4 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
-- Font: [Figtree](https://github.com/erikdkennedy/figtree) (OFL). Icons: [Lucide](https://lucide.dev) (ISC).
+- Font: [Anek](https://github.com/EkType/Anek) by Ek Type, Mumbai (OFL). Icons: [Lucide](https://lucide.dev) (ISC).

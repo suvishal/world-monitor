@@ -5,14 +5,14 @@ const STALE_AFTER = 3 * HOUR;       // the same limit as the collector
 const REFRESH_EVERY = 10 * 60 * 1000;
 const HISTORY_DAYS = 7;
 const HEADLINES = 5;
-const GREY = { light: ["#c9d0d2", "#2b3436"], dark: ["#4b5659", "#dfe5e6"] };
+const GREY = { light: ["#c4c6d8", "#16183d"], dark: ["#50537a", "#ffffff"] };
 
 const COLORS = ["var(--series-1)", "var(--series-2)"];
 const TABS = { cities: "Cities", news: "News", cameras: "Cameras" };
 
 const state = {
   kind: "air", cityId: null, tab: "cities", search: "", level: null, headlines: HEADLINES, is3d: false,
-  latest: null, status: null, news: null, cameras: [], problem: null,
+  latest: null, status: null, news: null, cameras: [], problem: null, drawnKind: null,
 };
 const panel = document.getElementById("panel");
 const switcher = document.querySelector(".switch");
@@ -61,20 +61,6 @@ const outsideLink = (href, ...children) =>
   el("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...children);
 const button = (properties, ...children) => el("button", { type: "button", ...properties }, ...children);
 
-// A coloured box holding the value.
-function chip(entry, kindName = state.kind) {
-  const node = el("span", { className: "chip", textContent: "–" });
-  if (entry.values) {
-    const value = entry.values[KINDS[kindName].main];
-    const level = levelOf(kindName, value);
-    node.textContent = KINDS[kindName].show(value);
-    node.style.background = level.color;
-    node.style.color = level.ink || "#000";
-  }
-  if (staleReason(entry)) node.classList.add("stale");
-  return node;
-}
-
 function describe(entry, kindName = state.kind) {
   if (!entry.values) return "No data";
   const name = levelOf(kindName, entry.values[KINDS[kindName].main]).name;
@@ -86,6 +72,7 @@ function describe(entry, kindName = state.kind) {
 function drawMap() {
   const kind = KINDS[state.kind];
   const theme = document.documentElement.dataset.theme;
+  const highest = Math.max(1, ...state.latest.cities.map((city) => (city[state.kind].values || {})[kind.main] || 0));
   const features = state.latest.cities.map((city) => {
     const entry = city[state.kind];
     const value = entry.values && entry.values[kind.main];
@@ -97,6 +84,7 @@ function drawMap() {
         id: city.id, name: city.name, tier: city.tier, value: entry.values ? kind.show(value) : "–",
         color: level ? level.color : GREY[theme][0], ink: level ? level.ink || "#000000" : GREY[theme][1],
         label: `${city.name}: ${entry.values ? kind.show(value) : "–"}, ${describe(entry)}`,
+        size: Math.max(0, value || 0) / highest, // bigger dot, higher value
         order: (city.tier === 1 ? 10000 : 0) + (value || 0), // big cities and high values on top
       },
     };
@@ -169,27 +157,40 @@ function drawHome() {
     return node;
   }));
   const content = { cities: citiesTab, news: newsTab, cameras: camerasTab }[state.tab]();
-  panel.replaceChildren(headline(), tabs, ...content);
+  panel.replaceChildren(stage(), tabs, ...content);
 }
 
-// One sentence and one bar that sum up the whole country.
-function headline() {
+// The top of the home page: one big number, the skyline, and the levels as filters.
+function stage() {
   const kind = KINDS[state.kind];
-  const fresh = state.latest.cities.filter((city) => !staleReason(city[state.kind]));
-  if (!fresh.length) return el("p", { className: "headline", textContent: "No fresh readings right now." });
   const value = (city) => city[state.kind].values[kind.main];
-  const bad = fresh.filter((city) => value(city) > kind.badFrom).length;
-  const counts = kind.levels.map((level, index) => (
-    { level, index, count: fresh.filter((city) => levelOf(state.kind, value(city)) === level).length }));
+  const fresh = state.latest.cities.filter((city) => !staleReason(city[state.kind]));
+  if (!fresh.length) return el("section", { className: "stage" }, el("p", { textContent: "No fresh readings right now." }));
 
-  const bar = el("div", { className: "level-bar" }, ...counts.filter((c) => c.count).map(({ level, count }) => {
-    const part = el("i");
-    part.style.background = level.color;
-    part.style.flexGrow = count;
-    return part;
-  }));
-  bar.setAttribute("aria-hidden", "true");
-  const filters = counts.filter((c) => c.count).map(({ level, index, count }) => {
+  const bad = fresh.filter((city) => value(city) > kind.badFrom).length;
+  const top = fresh.reduce((best, city) => (value(city) > value(best) ? city : best));
+  const lead = bad
+    ? [el("b", { textContent: bad }), el("span", { textContent: kind.summary(fresh.length) })]
+    : [el("b", { textContent: kind.show(value(top)) }), el("span", { textContent: `${top.name} ${kind.top}` })];
+
+  const highest = Math.max(value(top), 1);
+  const bars = skyline({
+    animate: state.drawnKind !== state.kind, // only when the view changes, not on every redraw
+    cities: [...fresh].sort((a, b) => b.lat - a.lat).map((city) => {
+      const level = levelOf(state.kind, value(city));
+      return {
+        id: city.id, label: `${city.name} ${kind.show(value(city))}`, size: Math.max(0, value(city)) / highest,
+        color: level.color, faded: state.level !== null && level !== kind.levels[state.level],
+      };
+    }),
+    onPoint: (cityId) => cityMap.mark(cityId || ""),
+    onPick: selectCity,
+  });
+  state.drawnKind = state.kind;
+
+  const filters = kind.levels.map((level, index) => {
+    const count = fresh.filter((city) => levelOf(state.kind, value(city)) === level).length;
+    if (!count) return "";
     const swatch = el("i");
     swatch.style.background = level.color;
     const node = button({ onclick: () => {
@@ -197,18 +198,18 @@ function headline() {
       state.tab = "cities";
       drawMap();
       drawPanel();
-    } }, swatch, level.name, el("b", { textContent: count }));
+    } }, swatch, el("b", { textContent: count }), level.name);
     node.setAttribute("aria-pressed", String(state.level === index));
     return node;
   });
-  return el("section", {}, el("h2", { className: "headline", textContent: kind.summary(bad, fresh.length) }), bar,
+  return el("section", { className: "stage" }, el("h2", { className: "lead" }, ...lead), bars,
     el("div", { className: "filters" }, ...filters));
 }
 
 function citiesTab() {
   const search = el("input", { type: "search", id: "search", value: state.search, placeholder: "Search a city or state" });
   search.setAttribute("aria-label", "Search a city or state");
-  const list = el("ul", { className: "cities" });
+  const list = el("div", { className: "quilt" });
   search.addEventListener("input", () => { state.search = search.value; fillList(list); });
   fillList(list);
   return [el("label", { className: "search" }, icon("search"), search), list];
@@ -223,10 +224,27 @@ function fillList(list) {
     .filter((city) => state.level === null ||
       (!staleReason(city[state.kind]) && levelOf(state.kind, value(city)) === kind.levels[state.level]))
     .sort((a, b) => value(b) - value(a) || a.name.localeCompare(b.name));
-  const items = cities.map((city) => el("li", {}, button({ onclick: () => selectCity(city.id) },
+  // One block of tiles for each level, worst first. Old or missing readings come last.
+  const groups = [...kind.levels].reverse().map((level) => [level.name, level,
+    cities.filter((city) => !staleReason(city[state.kind]) && levelOf(state.kind, value(city)) === level)]);
+  groups.push(["Stale or missing", null, cities.filter((city) => staleReason(city[state.kind]))]);
+  const blocks = groups.filter(([, , members]) => members.length).map(([name, level, members]) =>
+    el("section", {}, el("h3", { textContent: name }), el("ul", {}, ...members.map((city) => el("li", {}, tile(city, level))))));
+  list.replaceChildren(...(blocks.length ? blocks : [el("p", { className: "muted", textContent: "No city matches." })]));
+}
+
+function tile(city, level) {
+  const values = city[state.kind].values;
+  const node = button({ className: level ? "tile" : "tile stale", onclick: () => selectCity(city.id) },
     el("span", {}, city.name, el("small", { textContent: city.state })),
-    el("small", { className: "level-name", textContent: describe(city[state.kind]) }), chip(city[state.kind]))));
-  list.replaceChildren(...(items.length ? items : [el("li", { className: "muted", textContent: "No city matches." })]));
+    el("b", { textContent: values ? KINDS[state.kind].show(values[KINDS[state.kind].main]) : "–" }));
+  if (level) paint(node, level);
+  return node;
+}
+
+function paint(node, level) {
+  node.style.background = level.color;
+  node.style.color = level.ink || "#000";
 }
 
 function newsTab() {
@@ -243,7 +261,7 @@ function newsTab() {
 function camerasTab() {
   return [
     el("p", { className: "muted", textContent: "Only cameras that owners publish on purpose." }),
-    el("ul", { className: "cities" }, ...state.cameras.map((camera) => el("li", {},
+    el("ul", { className: "cameras" }, ...state.cameras.map((camera) => el("li", {},
       button({ onclick: () => openCamera(camera) }, icon("video"),
         el("span", {}, camera.place, el("small", { textContent: `${cityById(camera.city).name}${camera.live === false ? " · recent pictures" : ""}` })), icon("chevron-right")))))];
 }
@@ -256,42 +274,52 @@ function drawCity() {
   const entry = city[state.kind];
   const history = el("section", {}, el("h3", { textContent: "Last 7 days" }), el("p", { textContent: "Loading…" }));
   panel.replaceChildren(
-    button({ className: "back", onclick: () => selectCity(null) }, icon("arrow-left"), "All cities"),
     hero(city, entry), glance(city), lookAround(city), cityNews(city), details(entry), history,
     el("p", { className: "muted", textContent: kind.note }));
   drawHistory(history, city.id, state.kind);
 }
 
-// The answer first: one number, what it means and what to do.
+// The answer first: one number, what it means and what to do. The level colours the whole block.
 function hero(city, entry) {
   const kind = KINDS[state.kind];
-  const box = el("section", { className: "hero" }, el("h2", {}, city.name, el("small", { textContent: city.state })));
+  const [language, localName] = LOCAL_NAMES[city.id] || ["en", ""];
+  const title = el("h2", { textContent: city.name });
+  title.style.setProperty("--longest", Math.max(...city.name.split(/[ -]/).map((word) => word.length))); // sets the type size
+  const box = el("section", { className: "hero stale" },
+    button({ className: "back", onclick: () => selectCity(null) }, icon("arrow-left"), "All cities"), title,
+    el("p", { className: "place" }, el("span", { lang: language, dir: "auto", textContent: localName }), el("span", { textContent: city.state })));
   const reason = staleReason(entry);
   if (entry.values) {
     const level = levelOf(state.kind, entry.values[kind.main]);
-    if (!reason) box.style.setProperty("--tone", level.color);
+    if (!reason) {
+      box.classList.remove("stale");
+      paint(box, level);
+    }
     box.append(el("p", { className: "big" }, el("b", { textContent: kind.show(entry.values[kind.main]) }),
       el("span", {}, el("strong", { textContent: describe(entry) }), el("small", { textContent: kind.scale }))));
-    if (!reason) box.append(el("p", { textContent: level.advice }));
+    if (!reason) box.append(el("p", { className: "advice", textContent: level.advice }));
   }
   if (reason) {
-    box.append(el("p", { className: "notice", textContent: entry.values
+    box.append(el("p", { className: "advice", textContent: entry.values
       ? `These are the last values we received, not current ones. Reason: ${reason}`
       : `No reading yet. Reason: ${reason}` }));
   }
   for (const flag of entry.flags) {
-    box.append(el("p", { className: "notice unusual" }, icon("triangle-alert"), el("span", { textContent: `Unusual: ${flag}` })));
+    box.append(el("p", { className: "unusual" }, icon("triangle-alert"), el("span", { textContent: `Unusual: ${flag}` })));
   }
   return box;
 }
 
-// Air, heat and water side by side. Each card also switches the view.
+// The other two readings. Each card also switches the view.
 function glance(city) {
-  return el("div", { className: "glance" }, ...Object.entries(KINDS).map(([kindName, kind]) => {
+  return el("div", { className: "glance" }, ...Object.entries(KINDS).filter(([kindName]) => kindName !== state.kind).map(([kindName, kind]) => {
+    const entry = city[kindName];
+    const value = entry.values && entry.values[kind.main];
     const card = button({ onclick: () => selectKind(kindName) },
-      el("span", {}, icon(kind.icon), kind.title), chip(city[kindName], kindName),
-      el("small", { textContent: describe(city[kindName], kindName) }));
-    card.setAttribute("aria-pressed", String(kindName === state.kind));
+      el("span", {}, icon(kind.icon), kind.title), el("b", { textContent: entry.values ? kind.show(value) : "–" }),
+      el("small", { textContent: describe(entry, kindName) }));
+    if (staleReason(entry)) card.className = "stale";
+    else paint(card, levelOf(kindName, value));
     return card;
   }));
 }
@@ -471,7 +499,7 @@ function selectKind(kindName) {
 
 function draw() {
   switcher.replaceChildren(...Object.entries(KINDS).map(([kindName, kind]) => {
-    const node = button({ onclick: () => selectKind(kindName) }, icon(kind.icon), kind.title);
+    const node = button({ onclick: () => selectKind(kindName) }, kind.title);
     node.setAttribute("aria-pressed", String(kindName === state.kind));
     return node;
   }));
