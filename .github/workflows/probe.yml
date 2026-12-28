@@ -1,4 +1,4 @@
-name: Probe water sources (temporary)
+name: Probe (temporary)
 on:
   push:
     branches: [probe/water-sources]
@@ -7,17 +7,24 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
+      - uses: actions/checkout@v6
       - run: |
-          check() { # name, then curl arguments
-            name=$1; shift
-            out=$(curl -sS -m 30 -o body -w 'HTTP %{http_code} %{content_type} %{size_download} bytes' "$@" 2>&1) || true
-            echo "::notice title=$name::$out | $(head -c 700 body 2>/dev/null | tr -d '\0' | tr '\r\n' '  ')"
-            rm -f body
-          }
-          G=https://api.gdeltproject.org/api/v2/doc/doc
-          for q in 'Hyderabad ("air quality" OR pollution) sourcecountry:IN' 'Patna (flood OR reservoir OR "water supply") sourcecountry:IN' 'Nagpur (heatwave OR temperature) sourcecountry:IN' '"air quality" sourcecountry:IN'; do
-            check "gdelt $q" -G "$G" --data-urlencode "query=$q" -d mode=artlist -d format=json -d timespan=7d -d maxrecords=5
-            sleep 12
-          done
+          cat > p.py <<'P'
+          import json,sys,datetime
+          from collector import fetch,news
+          C=json.load(open("collector/cities.json"))
+          def note(t,m): print(f"::notice title={t}::"+str(m).replace("%","%25").replace("\n","%0A")[:3500])
+          try: note("weather",json.dumps(fetch.fetch("weather",[c for c in C if c["id"]=="hyderabad"][0]),ensure_ascii=False))
+          except Exception as e: note("weather",repr(e))
+          raw={}
+          def s(t):
+              raw[t]=news.search_gdelt(t); return raw[t]
+          n=news.update_news({},C,datetime.datetime.now(datetime.timezone.utc),search=s)
+          note("news-state",json.dumps(n["topics"])+str({t:len(v) for t,v in raw.items()}))
+          for t in news.TOPICS:
+              a=[x for x in n["articles"] if x["topic"]==t]
+              note("news-"+t,f"{len(a)} kept, {sum(bool(x['cities']) for x in a)} with city\n"+"\n".join(f"{x['cities']} {x['title'][:110]} [{x['source']}]" for x in sorted(a,key=lambda x:not x['cities'])[:24]))
+          P
+          PYTHONPATH=. python3 p.py
