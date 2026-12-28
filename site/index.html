@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World Monitor: air and heat in Indian cities</title>
+  <meta name="description" content="Hourly air quality and heat estimates for 20 major Indian cities.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>World Monitor <small>India</small></h1>
+    <div class="switch" role="group" aria-label="What to show">
+      <button type="button" data-kind="air" aria-pressed="true">Air</button>
+      <button type="button" data-kind="heat" aria-pressed="false">Heat</button>
+    </div>
+    <details id="health">
+      <summary>Checking health…</summary>
+      <div id="health-details"></div>
+    </details>
+  </header>
+
+  <main>
+    <section class="map-area" aria-label="Map">
+      <div id="map"></div>
+      <div id="legend"></div>
+    </section>
+    <section id="panel" aria-live="polite"><p>Loading readings…</p></section>
+  </main>
+
+  <footer>
+    <p><strong>These are model estimates, not official station readings.</strong>
+      Do not use them for medical or safety decisions. Times are in IST.</p>
+    <p><a href="https://open-meteo.com/">Weather and air quality data by Open-Meteo.com</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with air quality from
+      Copernicus Atmosphere Monitoring Service (CAMS). We add stale marks and unusual-reading flags.
+      <a href="https://github.com/suvishal/world-monitor">Code and method</a></p>
+  </footer>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
