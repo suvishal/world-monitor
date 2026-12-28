@@ -1,0 +1,23 @@
+name: Probe water sources (temporary)
+on:
+  push:
+    branches: [probe/water-sources]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - run: |
+          check() { # name, then curl arguments
+            name=$1; shift
+            out=$(curl -sS -m 30 -o body -w 'HTTP %{http_code} %{content_type} %{size_download} bytes' "$@" 2>&1) || true
+            echo "::notice title=$name::$out | $(head -c 700 body 2>/dev/null | tr -d '\0' | tr '\r\n' '  ')"
+            rm -f body
+          }
+          check wris-home https://indiawris.gov.in/wris/ &
+          wait
+          check wris-reservoir -X POST "https://indiawris.gov.in/Dataset/Reservoir?stateName=Telangana&districtName=Nalgonda&agencyName=CWC&startdate=2026-12-20&enddate=2026-12-28&download=false&page=0&size=5"
+          check cwc-home https://rsms.cwc.gov.in/
+          check cwc-bulletin https://rsms.cwc.gov.in/admin/storage/bulletins/bulletin-16-04-2026-91.pdf
