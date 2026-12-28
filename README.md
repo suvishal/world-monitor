@@ -72,8 +72,10 @@ Google's own 3D tiles need a billing account, so the site links to Google Earth 
 
 **Cameras** are listed by hand in `site/cameras.json`. The rules for adding one:
 
-- The owner publishes it on purpose, on a channel in the name of the place it shows.
-- The owner allows embedding, and we play it in the owner's own YouTube player. Nothing is copied or recorded.
+- The owner publishes it on purpose: on a YouTube channel in the name of the place it shows, or by listing it
+  on [Windy](https://www.windy.com/webcams).
+- We play it in YouTube's or Windy's own player, which needs no key. Nothing is copied or recorded.
+- We looked at each Windy camera's picture before adding it, and left one out because it carries adverts.
 - Never an unsecured private camera, and never a repost of someone else's stream.
 
 ## Stale and unusual readings
@@ -102,9 +104,9 @@ from the official order. Coordinates come from Open-Meteo's geocoding API.
 
 - **Water shows rainfall, not water level.** On 2026-12-28 the two official reservoir sources could not be
   used from GitHub's machines: India-WRIS timed out and the Central Water Commission site answered HTTP 401.
-- Only 6 of the 124 cities have a camera, and all are places of worship. We found no official street or skyline
-  stream for the others. We judged ownership from channel names, not by contacting the owners.
-- The site cannot tell whether a camera is streaming right now. If it is offline, YouTube's player says so.
+- Only 7 of the 124 cities have a camera, and 8 of the 11 cameras show places of worship. We judged YouTube
+  owners from channel names, not by contacting them. Two cameras send pictures every few minutes, not video.
+- The site cannot tell whether a camera is streaming right now. If it is offline, the player says so.
 - 3D buildings come from OpenStreetMap volunteers. Many are missing or have guessed heights.
 - News is matched automatically, so a few headlines will be off topic. It is English only, and small cities
   often have none.

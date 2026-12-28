@@ -13,13 +13,17 @@ def test_every_camera_belongs_to_a_known_city():
     assert {camera["city"] for camera in CAMERAS} <= city_ids
 
 
-def test_every_camera_names_its_owner_and_has_valid_links():
+def test_every_camera_has_a_valid_source():
     for camera in CAMERAS:
-        assert camera["place"] and camera["owner"]
-        assert re.fullmatch(r"[\w-]{11}", camera["video"]), camera
-        assert re.fullmatch(r"https://www\.youtube\.com/@[\w.-]+", camera["channel"]), camera
+        assert camera["place"]
+        if "windy" in camera:
+            assert re.fullmatch(r"\d+", camera["windy"]) and isinstance(camera["live"], bool), camera
+        else:
+            assert camera["owner"]
+            assert re.fullmatch(r"[\w-]{11}", camera["video"]), camera
+            assert re.fullmatch(r"https://www\.youtube\.com/@[\w.-]+", camera["channel"]), camera
 
 
 def test_no_camera_is_listed_twice():
-    videos = [camera["video"] for camera in CAMERAS]
-    assert len(videos) == len(set(videos))
+    sources = [camera.get("windy") or camera["video"] for camera in CAMERAS]
+    assert len(sources) == len(set(sources))

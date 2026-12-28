@@ -242,10 +242,10 @@ function newsTab() {
 
 function camerasTab() {
   return [
-    el("p", { className: "muted", textContent: "Only streams that owners publish on purpose. So far, all are places of worship." }),
+    el("p", { className: "muted", textContent: "Only cameras that owners publish on purpose." }),
     el("ul", { className: "cities" }, ...state.cameras.map((camera) => el("li", {},
       button({ onclick: () => openCamera(camera) }, icon("video"),
-        el("span", {}, camera.place, el("small", { textContent: cityById(camera.city).name })), icon("chevron-right")))))];
+        el("span", {}, camera.place, el("small", { textContent: `${cityById(camera.city).name}${camera.live === false ? " · recent pictures" : ""}` })), icon("chevron-right")))))];
 }
 
 // ---------- panel: one city ----------
@@ -306,7 +306,7 @@ function lookAround(city) {
       icon("satellite"), "Satellite"),
     ...cameras.map((camera) => button({ onclick: () => openCamera(camera) }, icon("video"), camera.place))));
   if (!cameras.length) {
-    box.append(el("p", { className: "muted", textContent: `No official public live camera found for ${city.name} yet.` }));
+    box.append(el("p", { className: "muted", textContent: `No official public camera found for ${city.name} yet.` }));
   }
   return box;
 }
@@ -402,14 +402,30 @@ function historyTable(points, kind) {
 const viewer = document.getElementById("viewer");
 const viewerBody = document.getElementById("viewer-body");
 
+// A camera has either a YouTube "video" or a "windy" webcam number.
+function cameraSource(camera) {
+  if (camera.windy) {
+    return {
+      player: `https://webcams.windy.com/webcams/public/embed/player/${camera.windy}/${camera.live ? "live" : "day"}`,
+      note: [camera.live ? "Live video" : "A new picture every few minutes, with a replay of the last 24 hours",
+        ", shown through Windy.com. It can go offline at any time: ",
+        outsideLink(`https://windy.com/webcams/${camera.windy}`, "see it on Windy"), "."],
+    };
+  }
+  return {
+    player: `https://www.youtube-nocookie.com/embed/${camera.video}?autoplay=1&mute=1`,
+    note: [`Published by ${camera.owner} on YouTube. It can go offline at any time: `,
+      outsideLink(camera.channel, "open the owner's channel"), "."],
+  };
+}
+
 function openCamera(camera) {
+  const { player, note } = cameraSource(camera);
   document.getElementById("viewer-title").textContent = camera.place;
-  document.getElementById("viewer-note").replaceChildren(
-    `Published by ${camera.owner} on YouTube. It can go offline at any time: `,
-    outsideLink(camera.channel, "open the owner's channel"), ".");
+  document.getElementById("viewer-note").replaceChildren(...note);
   viewerBody.replaceChildren(el("iframe", {
-    src: `https://www.youtube-nocookie.com/embed/${camera.video}?autoplay=1&mute=1`,
-    title: `Live camera: ${camera.place}`,
+    src: player,
+    title: `Camera: ${camera.place}`,
     allow: "autoplay; fullscreen; picture-in-picture",
     referrerPolicy: "strict-origin-when-cross-origin", // YouTube refuses players that hide where they are
   }));
