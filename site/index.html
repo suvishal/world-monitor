@@ -34,6 +34,15 @@
     <section id="panel"><p>Loading readings…</p></section>
   </main>
 
+  <dialog id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-top">
+      <h2 id="viewer-title"></h2>
+      <button type="button" id="viewer-close">✕ Close</button>
+    </div>
+    <div id="viewer-body"></div>
+    <p id="viewer-note" class="muted"></p>
+  </dialog>
+
   <footer>
     <p><strong>These are model estimates, not official station readings.</strong>
       Do not use them for medical or safety decisions. Times are in IST.</p>
@@ -41,6 +50,7 @@
       (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with air quality from
       Copernicus Atmosphere Monitoring Service (CAMS). Headlines found through
       <a href="https://www.gdeltproject.org/">the GDELT Project</a>; each belongs to its publisher.
+      3D map by <a href="https://openfreemap.org/">OpenFreeMap</a>; camera streams belong to their owners.
       We add stale marks, rain totals and unusual-reading flags.
       <a href="https://github.com/suvishal/world-monitor">Code and method</a></p>
   </footer>
@@ -48,6 +58,7 @@
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="chart.js"></script>
   <script src="kinds.js"></script>
+  <script src="viewer.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

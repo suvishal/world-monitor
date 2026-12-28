@@ -1,7 +1,7 @@
 # World Monitor
 
 A public map of estimated air quality, heat and rainfall for 124 Indian cities, refreshed about every hour,
-with local headlines refreshed about every 4 hours.
+with local headlines refreshed about every 4 hours, a 3D view of every city and a few official live cameras.
 
 **Live map:** https://suvishal.github.io/world-monitor/
 
@@ -33,6 +33,8 @@ flowchart LR
 | `collector/news.py` | Finds headlines and matches them to cities |
 | `collector/storage.py` | JSON files and the duplicate check |
 | `collector/main.py` | Runs one collection and works out system health |
+| `site/viewer.js` | The pop-up for 3D views and live cameras |
+| `site/cameras.json` | Hand-checked list of live cameras |
 | `site/data/latest.json` | Newest reading per city, for the map |
 | `site/data/history/<city>.json` | One city's last 8 days, for the charts |
 | `site/data/news.json` | Headlines from the last 7 days |
@@ -55,6 +57,19 @@ flowchart LR
 | Reading identity = city + kind + source time | Running twice cannot create duplicates | If the model revises an hour, we keep the first value |
 | Freshness checked in the collector **and** the browser | If the collector dies, it cannot write "stale" itself | The 3-hour limit lives in two files |
 | Total outage fails the run *after* publishing | The map shows stale data and the run still turns red | None worth noting |
+
+## 3D view and live cameras
+
+**3D** uses [MapLibre](https://maplibre.org/), because Leaflet can only draw flat maps. Buildings and streets come
+from [OpenFreeMap](https://openfreemap.org/) and ground height from open terrain tiles. None of them needs a key.
+The library is about 415 KB compressed, so the browser downloads it only when someone opens a 3D view.
+Google's own 3D tiles need a billing account, so the site links to Google Earth and Google Maps instead.
+
+**Cameras** are listed by hand in `site/cameras.json`. The rules for adding one:
+
+- The owner publishes it on purpose, on a channel in the name of the place it shows.
+- The owner allows embedding, and we play it in the owner's own YouTube player. Nothing is copied or recorded.
+- Never an unsecured private camera, and never a repost of someone else's stream.
 
 ## Stale and unusual readings
 
@@ -82,6 +97,10 @@ from the official order. Coordinates come from Open-Meteo's geocoding API.
 
 - **Water shows rainfall, not water level.** On 2026-12-28 the two official reservoir sources could not be
   used from GitHub's machines: India-WRIS timed out and the Central Water Commission site answered HTTP 401.
+- Only 6 of the 124 cities have a camera, and all are places of worship. We found no official street or skyline
+  stream for the others. We judged ownership from channel names, not by contacting the owners.
+- The site cannot tell whether a camera is streaming right now. If it is offline, YouTube's player says so.
+- 3D buildings come from OpenStreetMap volunteers. Many are missing or have guessed heights.
 - Headlines are matched by city name. Cities that share a name with another place or person can be matched wrongly,
   small cities will often have none, and only English headlines are searched.
 - GDELT often refuses GitHub's shared machines, so a topic can take several hourly tries to refresh.
@@ -132,5 +151,6 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 
 ## Credits
 
+- 3D map: [MapLibre](https://maplibre.org/), [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), and [Tilezen Joerd terrain](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), drawn with [Leaflet](https://leafletjs.com/).

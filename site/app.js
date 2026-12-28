@@ -9,7 +9,7 @@ const HEADLINES = 5;
 
 const COLORS = ["var(--series-1)", "var(--series-2)"];
 
-const state = { kind: "air", cityId: null, search: "", latest: null, status: null, news: null, problem: null };
+const state = { kind: "air", cityId: null, search: "", latest: null, status: null, news: null, cameras: [], problem: null };
 const panel = document.getElementById("panel");
 const markers = new Map();
 
@@ -175,6 +175,7 @@ function drawList() {
     search,
     el("h2", { textContent: `${kind.title} now` }),
     levelBar(fresh),
+    ...(state.cameras.length ? [cameraList()] : []),
     el("p", { className: "muted", textContent: `${kind.scale}, highest first. Choose a city for details and news.` }),
     list);
 }
@@ -244,7 +245,7 @@ function drawCity() {
       el("p", { className: "muted", textContent:
         `Reading for ${formatTime(entry.source_time)} (${age(entry.source_time)}). Collected ${formatTime(entry.collected_at)}.` }));
   }
-  parts.push(newsSection(city));
+  parts.push(lookAround(city), newsSection(city));
 
   const history = el("div", {}, el("h3", { textContent: "Last 7 days" }), el("p", { textContent: "Loading…" }));
   parts.push(history, el("p", { className: "muted", textContent: kind.note }));
@@ -371,13 +372,14 @@ function draw() {
 async function refresh() {
   state.problem = null;
   // Load separately, so one broken file does not hide the other.
-  const [latest, status, news] = await Promise.allSettled([
-    loadJson("data/latest.json"), loadJson("data/status.json"), loadJson("data/news.json")]);
+  const [latest, status, news, cameras] = await Promise.allSettled([
+    loadJson("data/latest.json"), loadJson("data/status.json"), loadJson("data/news.json"), loadJson("cameras.json")]);
   if (latest.status === "fulfilled" && latest.value) state.latest = latest.value;
   else state.problem = "The newest readings could not be loaded.";
   if (status.status === "fulfilled" && status.value) state.status = status.value;
   else state.problem = "The health file could not be loaded.";
   if (news.status === "fulfilled" && news.value) state.news = news.value;
+  if (cameras.status === "fulfilled" && cameras.value) state.cameras = cameras.value;
   // Do not redraw the panel under someone who is typing a search.
   if (document.activeElement && document.activeElement.id === "search") return;
   draw();

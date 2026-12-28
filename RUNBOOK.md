@@ -62,3 +62,16 @@ New headlines reach the map at the next **Collect and publish** run.
 4. Run it again with `none` and check that the map recovers.
 
 After a real problem that visitors could see, add an entry to [INCIDENTS.md](INCIDENTS.md).
+
+## A live camera shows "Video unavailable"
+
+The owner probably restarted the stream, which gives it a new video ID.
+
+1. Open the owner's channel from the link under the player and find the current live video.
+2. Copy the 11 characters after `watch?v=` into `video` in `site/cameras.json`, and push.
+3. If the channel no longer streams, delete its line.
+
+## The 3D view does not load
+
+Check that https://tiles.openfreemap.org/styles/liberty opens. It is a free service with no guarantee.
+The main map does not depend on it.
