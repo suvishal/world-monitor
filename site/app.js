@@ -407,7 +407,7 @@ function cameraSource(camera) {
   if (camera.windy) {
     return {
       player: `https://webcams.windy.com/webcams/public/embed/player/${camera.windy}/${camera.live ? "live" : "day"}`,
-      note: [camera.live ? "Live video" : "A new picture every few minutes, with a replay of the last 24 hours",
+      note: [camera.live ? "Press play to open the live video in a new tab" : "A new picture every few minutes, with a replay of the last 24 hours",
         ", shown through Windy.com. It can go offline at any time: ",
         outsideLink(`https://windy.com/webcams/${camera.windy}`, "see it on Windy"), "."],
     };

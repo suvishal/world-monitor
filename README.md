@@ -74,7 +74,7 @@ Google's own 3D tiles need a billing account, so the site links to Google Earth 
 
 - The owner publishes it on purpose: on a YouTube channel in the name of the place it shows, or by listing it
   on [Windy](https://www.windy.com/webcams).
-- We play it in YouTube's or Windy's own player, which needs no key. Nothing is copied or recorded.
+- We play it in YouTube's or Windy's own player, which needs no key. Windy opens live video in a new tab. Nothing is copied or recorded.
 - We looked at each Windy camera's picture before adding it, and left one out because it carries adverts.
 - Never an unsecured private camera, and never a repost of someone else's stream.
 
