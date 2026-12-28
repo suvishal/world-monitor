@@ -7,17 +7,20 @@ from datetime import timedelta
 import pytest
 
 from collector.fetch import FetchError, RateLimited
-from collector.main import CITIES_FILE, collect
+from collector.main import CITIES_FILE, GIVE_UP_AFTER, collect
 
-CITIES = [
-    {"id": "hyderabad", "name": "Hyderabad", "lat": 17.385, "lon": 78.4867},
-    {"id": "visakhapatnam", "name": "Visakhapatnam", "lat": 17.6868, "lon": 83.2185},
-]
+
+def city(city_id):
+    return {"id": city_id, "name": city_id.title(), "state": "Test", "tier": 1,
+            "lat": 17.385, "lon": 78.4867, "also": []}
+
+
+CITIES = [city("hyderabad"), city("visakhapatnam")]
 
 
 @pytest.fixture
 def good_fetch(samples):
-    return lambda kind, city: copy.deepcopy(samples[kind])
+    return lambda source, city: copy.deepcopy(samples[source])
 
 
 def latest(data_dir):
@@ -25,53 +28,54 @@ def latest(data_dir):
     return {city["id"]: city for city in cities}
 
 
-def history(data_dir):
-    return json.loads((data_dir / "history" / "2026-12-28.json").read_text())
+def history(data_dir, city_id="hyderabad"):
+    return json.loads((data_dir / "history" / f"{city_id}.json").read_text())
 
 
 def test_successful_run(tmp_path, now, good_fetch):
     status = collect(CITIES, tmp_path, now, good_fetch)
     assert status["overall"] == "ok"
-    assert len(history(tmp_path)) == 4  # 2 cities x 2 kinds
-    assert latest(tmp_path)["hyderabad"]["air"]["stale"] is False
+    for kind in ("air", "heat", "water"):
+        assert latest(tmp_path)["hyderabad"][kind]["stale"] is False
+        assert len(history(tmp_path)[kind]) == 1
 
 
 def test_one_failed_city_does_not_stop_the_rest(tmp_path, now, good_fetch):
-    def fetch(kind, city):
-        if city["id"] == "hyderabad" and kind == "air":
+    def fetch(source, city):
+        if city["id"] == "hyderabad" and source == "air_quality":
             raise FetchError("timed out")
-        return good_fetch(kind, city)
+        return good_fetch(source, city)
 
     status = collect(CITIES, tmp_path, now, fetch)
     cities = latest(tmp_path)
     assert status["overall"] == "degraded"
-    assert status["sources"]["air"]["errors"] == {"hyderabad": "timed out"}
+    assert status["kinds"]["air"]["errors"] == {"hyderabad": "timed out"}
     assert cities["hyderabad"]["air"]["values"] is None  # nothing invented
     assert cities["hyderabad"]["air"]["stale"] is True
     assert cities["hyderabad"]["heat"]["stale"] is False
     assert cities["visakhapatnam"]["air"]["stale"] is False
 
 
-def test_invalid_response_counts_as_a_failure(tmp_path, now, good_fetch, samples):
-    samples["air"]["current"]["us_aqi"] = None
+def test_bad_rainfall_does_not_spoil_heat_from_the_same_answer(tmp_path, now, good_fetch, samples):
+    samples["weather"]["daily"] = None
     status = collect(CITIES, tmp_path, now, good_fetch)
-    assert status["sources"]["air"]["failed"] == 2
-    assert status["sources"]["heat"]["failed"] == 0
+    assert status["kinds"]["water"]["failed"] == 2
+    assert status["kinds"]["heat"]["failed"] == 0
 
 
 def test_total_failure_keeps_old_values_but_marks_them_stale(tmp_path, now, good_fetch):
     collect(CITIES, tmp_path, now, good_fetch)
-    before = latest(tmp_path)["hyderabad"]["air"]
+    before, history_before = latest(tmp_path)["hyderabad"]["air"], history(tmp_path)
 
     status = collect(CITIES, tmp_path, now + timedelta(hours=1), good_fetch,
                      simulate_failure="all")
     after = latest(tmp_path)["hyderabad"]["air"]
     assert status["overall"] == "down"
-    assert status["sources"]["air"]["last_success_at"] == "2026-12-28T14:50:00Z"
+    assert status["kinds"]["air"]["last_success_at"] == "2026-12-28T17:40:00Z"
     assert after["stale"] is True and after["stale_reason"] == "simulated failure"
     assert after["values"] == before["values"]
     assert after["source_time"] == before["source_time"]
-    assert len(history(tmp_path)) == 4  # a failure adds no readings
+    assert history(tmp_path) == history_before  # a failure adds no readings
 
     status = collect(CITIES, tmp_path, now, good_fetch)
     assert status["overall"] == "ok"  # and it recovers
@@ -88,26 +92,46 @@ def test_running_twice_creates_no_duplicates(tmp_path, now, good_fetch):
     first = history(tmp_path)
     collect(CITIES, tmp_path, now + timedelta(minutes=5), good_fetch)
     assert history(tmp_path) == first
-    assert latest(tmp_path)["hyderabad"]["air"]["collected_at"] == "2026-12-28T14:50:00Z"
+    assert latest(tmp_path)["hyderabad"]["air"]["collected_at"] == "2026-12-28T17:40:00Z"
+
+
+def test_history_drops_readings_older_than_eight_days(tmp_path, now, good_fetch, samples):
+    collect(CITIES, tmp_path, now, good_fetch)
+    samples["air_quality"]["current"]["time"] += 9 * 86400
+    collect(CITIES, tmp_path, now + timedelta(days=9), good_fetch)
+    assert [r["source_time"][:10] for r in history(tmp_path)["air"]] == ["2027-01-06"]
 
 
 def test_rate_limit_stops_asking_that_source_only(tmp_path, now, good_fetch):
     calls = []
 
-    def fetch(kind, city):
-        calls.append(kind)
-        if kind == "heat":
+    def fetch(source, city):
+        calls.append(source)
+        if source == "weather":
             raise RateLimited("HTTP 429")
-        return good_fetch(kind, city)
+        return good_fetch(source, city)
 
     status = collect(CITIES, tmp_path, now, fetch)
-    assert calls == ["air", "air", "heat"]
-    assert status["sources"]["heat"]["failed"] == 2
-    assert status["sources"]["air"]["failed"] == 0
+    assert calls == ["air_quality", "air_quality", "weather"]
+    assert status["kinds"]["heat"]["failed"] == 2
+    assert status["kinds"]["air"]["failed"] == 0
+
+
+def test_gives_up_on_a_source_after_repeated_failures(tmp_path, now):
+    calls = []
+
+    def fetch(source, city):
+        calls.append(source)
+        raise FetchError("timed out")
+
+    cities = [city(f"city-{number}") for number in range(GIVE_UP_AFTER + 3)]
+    status = collect(cities, tmp_path, now, fetch)
+    assert calls.count("air_quality") == GIVE_UP_AFTER
+    assert status["kinds"]["air"]["failed"] == len(cities)
 
 
 def test_damaged_history_is_not_overwritten(tmp_path, now, good_fetch):
-    path = tmp_path / "history" / "2026-12-28.json"
+    path = tmp_path / "history" / "hyderabad.json"
     path.parent.mkdir()
     path.write_text("{ broken")
     with pytest.raises(ValueError):
@@ -118,6 +142,7 @@ def test_damaged_history_is_not_overwritten(tmp_path, now, good_fetch):
 def test_city_list():
     cities = json.loads(CITIES_FILE.read_text())
     ids = {city["id"] for city in cities}
-    assert len(cities) == len(ids) == 20
+    assert len(cities) == len(ids) == 124
+    assert sum(city["tier"] == 1 for city in cities) == 8
     assert {"hyderabad", "visakhapatnam"} <= ids
     assert all(6 < c["lat"] < 37 and 68 < c["lon"] < 98 for c in cities)

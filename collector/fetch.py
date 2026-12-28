@@ -9,15 +9,24 @@ import urllib.request
 TIMEOUT_SECONDS = 6
 MAX_ATTEMPTS = 3  # the first try plus two retries
 
-# "air" and "heat" are the two kinds of reading. Each comes from its own API.
+# Each source is one API request per city. "kinds" lists the readings we make
+# from its answer: the weather answer gives both heat and water (rainfall).
 SOURCES = {
-    "air": {
+    "air_quality": {
         "url": "https://air-quality-api.open-meteo.com/v1/air-quality",
-        "current": "pm2_5,pm10,us_aqi",
+        "kinds": ["air"],
+        "ask_for": {"current": "pm2_5,pm10,us_aqi,ozone,nitrogen_dioxide"},
     },
-    "heat": {
+    "weather": {
         "url": "https://api.open-meteo.com/v1/forecast",
-        "current": "temperature_2m,apparent_temperature",
+        "kinds": ["heat", "water"],
+        "ask_for": {
+            "current": "temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m",
+            "daily": "precipitation_sum",
+            "past_days": 7,       # 7 full days before today...
+            "forecast_days": 4,   # ...then today and the next 3
+            "timezone": "Asia/Kolkata",  # so that a "day" is an Indian day
+        },
     },
 }
 
@@ -30,25 +39,25 @@ class RateLimited(FetchError):
     """The API is refusing us altogether, so asking for more cities is pointless."""
 
 
-def build_url(kind, city):
-    source = SOURCES[kind]
+def build_url(source_name, city):
+    source = SOURCES[source_name]
     query = urllib.parse.urlencode({
         "latitude": city["lat"],
         "longitude": city["lon"],
-        "current": source["current"],
+        **source["ask_for"],
         "timeformat": "unixtime",  # seconds since 1970 in UTC: no time zone confusion
-    }, safe=",")
+    }, safe=",/")
     return f"{source['url']}?{query}"
 
 
-def fetch(kind, city):
+def fetch(source_name, city):
     """Return the API's JSON as a dict, or raise FetchError.
 
     Only temporary problems (timeouts, dropped connections, 5xx) are retried.
     A 4xx means the request itself was refused, so repeating it cannot help.
     """
     request = urllib.request.Request(
-        build_url(kind, city), headers={"User-Agent": "world-monitor"}
+        build_url(source_name, city), headers={"User-Agent": "world-monitor"}
     )
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:

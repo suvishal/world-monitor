@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from collector.readings import from_text
 
-HISTORY_DAYS = 7
+KEEP_DAYS = 8  # the map shows 7 days; older readings remain in the Git history
 
 
 def read_json(path, default):
@@ -28,43 +28,36 @@ def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text(
-        json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+        json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
     )
     os.replace(temporary, path)
 
 
-def history_path(data_dir, day):
-    return data_dir / "history" / f"{day}.json"
+def history_path(data_dir, city_id):
+    return data_dir / "history" / f"{city_id}.json"
 
 
-def add_to_history(data_dir, reading):
-    """Save a reading in its day's file. Return False if it is already there.
+def add_to_history(data_dir, reading, find_flags):
+    """Flag a reading and save it in its city's file.
 
-    A reading is identified by city + kind + source time, so running the
-    collector twice within the same source interval changes nothing.
+    A reading is identified by city + kind + source time. If that reading is
+    already saved, the saved one is returned and nothing changes, so running
+    the collector twice cannot create duplicates.
     """
-    path = history_path(data_dir, reading["source_time"][:10])
-    readings = read_json(path, [])
-    if any(_key(saved) == _key(reading) for saved in readings):
-        return False
-    readings.append(reading)
-    write_json(path, readings)
-    return True
+    path = history_path(data_dir, reading["city"])
+    history = read_json(path, {})
+    same_kind = history.get(reading["kind"], [])
+    for saved in same_kind:
+        if saved["source_time"] == reading["source_time"]:
+            return {**reading, **saved}
 
-
-def recent_history(data_dir, reading):
-    """This city's readings of the same kind from the 7 days before this one."""
     end = from_text(reading["source_time"])
-    start = end - timedelta(days=HISTORY_DAYS)
-    found = []
-    for days_back in range(HISTORY_DAYS + 1):
-        day = (end - timedelta(days=days_back)).date()
-        for saved in read_json(history_path(data_dir, day), []):
-            same_series = saved["city"] == reading["city"] and saved["kind"] == reading["kind"]
-            if same_series and start <= from_text(saved["source_time"]) < end:
-                found.append(saved)
-    return found
+    earlier = [r for r in same_kind if end - timedelta(days=7) <= from_text(r["source_time"]) < end]
+    reading = {**reading, "flags": find_flags(reading, earlier)}
 
-
-def _key(reading):
-    return reading["city"], reading["kind"], reading["source_time"]
+    oldest = end - timedelta(days=KEEP_DAYS)
+    kept = [r for r in same_kind if from_text(r["source_time"]) >= oldest]
+    kept.append({name: reading[name] for name in ("source_time", "collected_at", "values", "flags")})
+    history[reading["kind"]] = sorted(kept, key=lambda r: r["source_time"])
+    write_json(path, history)
+    return reading

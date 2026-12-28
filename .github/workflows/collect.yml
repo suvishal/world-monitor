@@ -8,7 +8,7 @@ on:
       simulate_failure:
         description: Pretend an API is down (the live map shows stale data until the next good run)
         type: choice
-        options: [none, air, heat, all]
+        options: [none, air_quality, weather, all]
         default: none
   push:                     # publish straight away when the code changes
     branches: [main]
