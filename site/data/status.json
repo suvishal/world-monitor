@@ -1,60 +1,18 @@
 {
- "checked_at": "2026-12-28T15:34:58Z",
- "overall": "down",
+ "checked_at": "2026-12-28T15:35:52Z",
+ "overall": "ok",
  "sources": {
   "air": {
-   "succeeded": 0,
-   "failed": 20,
-   "last_success_at": "2026-12-28T15:33:32Z",
-   "errors": {
-    "delhi": "simulated failure",
-    "mumbai": "simulated failure",
-    "kolkata": "simulated failure",
-    "chennai": "simulated failure",
-    "bengaluru": "simulated failure",
-    "hyderabad": "simulated failure",
-    "visakhapatnam": "simulated failure",
-    "ahmedabad": "simulated failure",
-    "pune": "simulated failure",
-    "jaipur": "simulated failure",
-    "lucknow": "simulated failure",
-    "kanpur": "simulated failure",
-    "nagpur": "simulated failure",
-    "indore": "simulated failure",
-    "bhopal": "simulated failure",
-    "patna": "simulated failure",
-    "surat": "simulated failure",
-    "kochi": "simulated failure",
-    "guwahati": "simulated failure",
-    "bhubaneswar": "simulated failure"
-   }
+   "succeeded": 20,
+   "failed": 0,
+   "last_success_at": "2026-12-28T15:35:52Z",
+   "errors": {}
   },
   "heat": {
-   "succeeded": 0,
-   "failed": 20,
-   "last_success_at": "2026-12-28T15:33:32Z",
-   "errors": {
-    "delhi": "simulated failure",
-    "mumbai": "simulated failure",
-    "kolkata": "simulated failure",
-    "chennai": "simulated failure",
-    "bengaluru": "simulated failure",
-    "hyderabad": "simulated failure",
-    "visakhapatnam": "simulated failure",
-    "ahmedabad": "simulated failure",
-    "pune": "simulated failure",
-    "jaipur": "simulated failure",
-    "lucknow": "simulated failure",
-    "kanpur": "simulated failure",
-    "nagpur": "simulated failure",
-    "indore": "simulated failure",
-    "bhopal": "simulated failure",
-    "patna": "simulated failure",
-    "surat": "simulated failure",
-    "kochi": "simulated failure",
-    "guwahati": "simulated failure",
-    "bhubaneswar": "simulated failure"
-   }
+   "succeeded": 20,
+   "failed": 0,
+   "last_success_at": "2026-12-28T15:35:52Z",
+   "errors": {}
   }
  }
 }
