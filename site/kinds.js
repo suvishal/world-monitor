@@ -5,6 +5,9 @@
 const KINDS = {
   air: {
     title: "Air",
+    icon: "wind",
+    summary: (bad, all) => `${bad} of ${all} cities have unhealthy air`,
+    badFrom: 100,       // values above this count as "bad" in the summary
     scale: "US AQI",
     main: "us_aqi",
     show: (value) => String(Math.round(value)),
@@ -13,18 +16,21 @@ const KINDS = {
       ozone: ["Ozone", " µg/m³"], nitrogen_dioxide: ["NO₂", " µg/m³"],
     },
     levels: [
-      { max: 50, name: "Good", color: "#00e400", advice: "Air is clean. Enjoy the outdoors." },
-      { max: 100, name: "Moderate", color: "#ffff00", advice: "Fine for most people. If you are unusually sensitive, take it easier outside." },
-      { max: 150, name: "Unhealthy for sensitive groups", color: "#ff7e00", advice: "Children, older adults and people with heart or lung conditions should cut back on long outdoor activity." },
-      { max: 200, name: "Unhealthy", color: "#ff0000", advice: "Everyone should cut back on long or heavy outdoor activity." },
-      { max: 300, name: "Very unhealthy", color: "#8f3f97", ink: "#fff", advice: "Avoid long or heavy outdoor activity. Sensitive groups should stay indoors." },
-      { max: Infinity, name: "Hazardous", color: "#7e0023", ink: "#fff", advice: "Avoid outdoor activity." },
+      { max: 50, name: "Good", color: "#3fc56b", advice: "Air is clean. Enjoy the outdoors." },
+      { max: 100, name: "Moderate", color: "#f6cf45", advice: "Fine for most people. If you are unusually sensitive, take it easier outside." },
+      { max: 150, name: "Unhealthy for sensitive groups", color: "#ff9640", advice: "Children, older adults and people with heart or lung conditions should cut back on long outdoor activity." },
+      { max: 200, name: "Unhealthy", color: "#f0584d", advice: "Everyone should cut back on long or heavy outdoor activity." },
+      { max: 300, name: "Very unhealthy", color: "#8d4fb3", ink: "#fff", advice: "Avoid long or heavy outdoor activity. Sensitive groups should stay indoors." },
+      { max: Infinity, name: "Hazardous", color: "#74203f", ink: "#fff", advice: "Avoid outdoor activity." },
     ],
     charts: [["us_aqi"], ["pm2_5", "pm10"]],
     note: "AQI uses the US scale, not India's. It also covers gases such as ozone, and may not match the PM values shown for the same hour.",
   },
   heat: {
     title: "Heat",
+    icon: "thermometer",
+    summary: (bad, all) => `${bad} of ${all} cities feel hot enough for extreme caution`,
+    badFrom: 31.9,
     scale: "Feels like, °C",
     main: "feels_like",
     show: (value) => `${Math.round(value)}°`,
@@ -44,6 +50,9 @@ const KINDS = {
   },
   water: {
     title: "Water",
+    icon: "droplets",
+    summary: (bad, all) => `${bad} of ${all} cities have rain today`,
+    badFrom: 0.09,
     scale: "Rain today, mm",
     main: "rain_today",
     show: (value) => String(Math.round(value)),

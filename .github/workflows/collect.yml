@@ -2,7 +2,7 @@ name: Collect and publish
 
 on:
   schedule:
-    - cron: "17 * * * *"   # hourly at :17, because GitHub is busiest at :00
+    - cron: "13 * * * *"   # hourly at :13, because GitHub is busiest at :00
   workflow_dispatch:        # the manual "Run workflow" button
     inputs:
       simulate_failure:
@@ -12,7 +12,7 @@ on:
         default: none
   push:                     # publish straight away when the code changes
     branches: [main]
-    paths: ["site/**", "collector/**", "!collector/news.py", ".github/workflows/collect.yml"]
+    paths: ["site/**", "collector/**", ".github/workflows/collect.yml"]
 
 # Never let two runs write the data files at the same time.
 concurrency:
@@ -42,6 +42,11 @@ jobs:
         env:
           SIMULATE_FAILURE: ${{ inputs.simulate_failure || 'none' }}
         run: python -m collector.main
+
+      - name: Collect news
+        run: python -m collector.news
+        timeout-minutes: 4
+        continue-on-error: true   # missing headlines must never block the readings
 
       - name: Save data to the repo
         run: |

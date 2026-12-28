@@ -4,14 +4,19 @@ const HOUR = 3600 * 1000;
 const STALE_AFTER = 3 * HOUR;       // the same limit as the collector
 const REFRESH_EVERY = 10 * 60 * 1000;
 const HISTORY_DAYS = 7;
-const NUMBERS_FROM_ZOOM = 6.5;     // below this, cities are plain dots
 const HEADLINES = 5;
+const GREY = { light: ["#c9d0d2", "#2b3436"], dark: ["#4b5659", "#dfe5e6"] };
 
 const COLORS = ["var(--series-1)", "var(--series-2)"];
+const TABS = { cities: "Cities", news: "News", cameras: "Cameras" };
 
-const state = { kind: "air", cityId: null, search: "", latest: null, status: null, news: null, cameras: [], problem: null };
+const state = {
+  kind: "air", cityId: null, tab: "cities", search: "", level: null, headlines: HEADLINES, is3d: false,
+  latest: null, status: null, news: null, cameras: [], problem: null,
+};
 const panel = document.getElementById("panel");
-const markers = new Map();
+const switcher = document.querySelector(".switch");
+const isPhone = matchMedia("(max-width: 860px)");
 
 // ---------- small helpers ----------
 
@@ -51,18 +56,14 @@ async function loadJson(path) {
   return response.json();
 }
 
-// ---------- map ----------
+const cityById = (id) => state.latest.cities.find((city) => city.id === id);
+const outsideLink = (href, ...children) =>
+  el("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...children);
+const button = (properties, ...children) => el("button", { type: "button", ...properties }, ...children);
 
-const map = L.map("map", { zoomSnap: 0.25, minZoom: 3, maxZoom: 11 });
-map.fitBounds([[8, 69.5], [34.8, 92.5]]);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-}).addTo(map);
-
-// A coloured mark holding the value: a dot on the map, a chip in lists.
-function mark(className, entry, kindName = state.kind) {
-  const node = el("span", { className, textContent: "–" });
+// A coloured box holding the value.
+function chip(entry, kindName = state.kind) {
+  const node = el("span", { className: "chip", textContent: "–" });
   if (entry.values) {
     const value = entry.values[KINDS[kindName].main];
     const level = levelOf(kindName, value);
@@ -80,60 +81,59 @@ function describe(entry, kindName = state.kind) {
   return staleReason(entry) ? `Stale (was ${name})` : name;
 }
 
-function drawMarkers() {
-  for (const city of state.latest.cities) {
-    const entry = city[state.kind];
-    const dot = mark(`dot tier-${city.tier}`, entry);
-    if (entry.flags.length && !staleReason(entry)) dot.classList.add("flagged");
-    if (city.id === state.cityId) dot.classList.add("selected");
-    const icon = L.divIcon({ html: dot, className: "dot-area", iconSize: [32, 32] });
-    const label = `${city.name}: ${dot.textContent}, ${describe(entry)}`;
-    if (!markers.has(city.id)) {
-      const marker = L.marker([city.lat, city.lon], { icon, riseOnHover: true }).addTo(map);
-      marker.on("click", () => selectCity(city.id));
-      marker.bindTooltip("", { direction: "top", offset: [0, -10] });
-      markers.set(city.id, marker);
-    }
-    const marker = markers.get(city.id);
-    marker.setIcon(icon);
-    marker.setZIndexOffset(city.id === state.cityId ? 2000 : city.tier === 1 ? 1000 : 0);
-    marker.setTooltipContent(label);
-    marker.getElement().setAttribute("aria-label", label);
-  }
-}
+// ---------- map ----------
 
-function showNumbersWhenClose() {
-  map.getContainer().classList.toggle("close", map.getZoom() >= NUMBERS_FROM_ZOOM);
-}
-map.on("zoomend", showNumbersWhenClose);
-showNumbersWhenClose();
-
-function drawLegend() {
+function drawMap() {
   const kind = KINDS[state.kind];
-  const rows = kind.levels.map((level) => {
-    const swatch = el("i");
-    swatch.style.background = level.color;
-    return el("div", {}, swatch, level.name);
+  const theme = document.documentElement.dataset.theme;
+  const features = state.latest.cities.map((city) => {
+    const entry = city[state.kind];
+    const value = entry.values && entry.values[kind.main];
+    const level = entry.values && !staleReason(entry) ? levelOf(state.kind, value) : null;
+    const hidden = state.level !== null && level !== kind.levels[state.level];
+    return hidden ? null : {
+      type: "Feature", geometry: { type: "Point", coordinates: [city.lon, city.lat] },
+      properties: {
+        id: city.id, name: city.name, tier: city.tier, value: entry.values ? kind.show(value) : "–",
+        color: level ? level.color : GREY[theme][0], ink: level ? level.ink || "#000000" : GREY[theme][1],
+        label: `${city.name}: ${entry.values ? kind.show(value) : "–"}, ${describe(entry)}`,
+        order: (city.tier === 1 ? 10000 : 0) + (value || 0), // big cities and high values on top
+      },
+    };
   });
-  const grey = el("i");
-  grey.style.background = "#d5d5d5";
+  cityMap.show({ type: "FeatureCollection", features: features.filter(Boolean) }, state.cityId);
+
   document.getElementById("legend").replaceChildren(
-    el("strong", { textContent: kind.scale }), ...rows, el("div", {}, grey, "Stale or missing"));
+    el("strong", { textContent: kind.scale }),
+    ...kind.levels.map((level) => {
+      const swatch = el("i");
+      swatch.style.background = level.color;
+      return el("span", {}, swatch, level.name);
+    }));
+}
+
+function set3d(on) {
+  state.is3d = on;
+  document.body.classList.toggle("is-3d", on);
+  document.getElementById("leave-3d").hidden = !on;
+  scrollTo({ top: 0, behavior: "smooth" });
+  cityMap.goTo(state.cityId && cityById(state.cityId), on);
+  drawPanel();
 }
 
 // ---------- health badge ----------
 
 function drawHealth() {
   const { status, latest } = state;
-  let summary = "❔ Health unknown";
+  let summary = ["unknown", "Status unknown"];
   const details = [];
   if (status) {
     const anyStale = latest && latest.cities.some((c) =>
       Object.keys(KINDS).some((kind) => staleReason(c[kind])));
-    if (isLate(status.checked_at)) summary = "⛔ Collector not updating";
-    else if (status.overall === "down") summary = "⛔ Data sources down";
-    else if (anyStale || status.overall !== "ok") summary = "⚠️ Some data is stale";
-    else summary = "✅ All data fresh";
+    if (isLate(status.checked_at)) summary = ["bad", "Not updating"];
+    else if (status.overall === "down") summary = ["bad", "Data sources down"];
+    else if (anyStale || status.overall !== "ok") summary = ["warn", "Some data is stale"];
+    else summary = ["good", "All data fresh"];
 
     details.push(el("p", { textContent: `Last check: ${formatTime(status.checked_at)} (${age(status.checked_at)})` }));
     for (const [kind, source] of Object.entries(status.kinds)) {
@@ -144,40 +144,74 @@ function drawHealth() {
     }
   }
   if (state.news) {
-    for (const [topic, news] of Object.entries(state.news.topics)) {
-      const last = news.last_success_at ? formatTime(news.last_success_at) : "never";
-      const problem = news.error ? ` Last try failed: ${news.error}.` : "";
-      details.push(el("p", { textContent: `${KINDS[topic].title} news: updated ${last}.${problem}` }));
-    }
+    const last = state.news.last_success_at ? formatTime(state.news.last_success_at) : "never";
+    const problem = state.news.error ? ` Last try failed: ${state.news.error}.` : "";
+    details.push(el("p", { textContent: `News: updated ${last}.${problem}` }));
   }
   if (state.problem) details.push(el("p", { textContent: state.problem }));
-  document.querySelector("#health summary").textContent = summary;
+  const [level, words] = summary;
+  document.querySelector("#health summary").replaceChildren(el("i", { className: level }), words);
   document.getElementById("health-details").replaceChildren(...details);
 }
 
-// ---------- side panel ----------
+// ---------- panel: home ----------
 
 function drawPanel() {
+  document.body.classList.toggle("is-home", !state.cityId);
   if (state.cityId) drawCity();
-  else drawList();
+  else drawHome();
 }
 
-function drawList() {
+function drawHome() {
+  const tabs = el("div", { className: "tabs", role: "group" }, ...Object.entries(TABS).map(([tab, name]) => {
+    const node = button({ onclick: () => { state.tab = tab; drawPanel(); } }, name);
+    node.setAttribute("aria-pressed", String(tab === state.tab));
+    return node;
+  }));
+  const content = { cities: citiesTab, news: newsTab, cameras: camerasTab }[state.tab]();
+  panel.replaceChildren(headline(), tabs, ...content);
+}
+
+// One sentence and one bar that sum up the whole country.
+function headline() {
   const kind = KINDS[state.kind];
   const fresh = state.latest.cities.filter((city) => !staleReason(city[state.kind]));
-  const search = el("input", { type: "search", id: "search", value: state.search,
-    placeholder: "Search a city or state" });
+  if (!fresh.length) return el("p", { className: "headline", textContent: "No fresh readings right now." });
+  const value = (city) => city[state.kind].values[kind.main];
+  const bad = fresh.filter((city) => value(city) > kind.badFrom).length;
+  const counts = kind.levels.map((level, index) => (
+    { level, index, count: fresh.filter((city) => levelOf(state.kind, value(city)) === level).length }));
+
+  const bar = el("div", { className: "level-bar" }, ...counts.filter((c) => c.count).map(({ level, count }) => {
+    const part = el("i");
+    part.style.background = level.color;
+    part.style.flexGrow = count;
+    return part;
+  }));
+  bar.setAttribute("aria-hidden", "true");
+  const filters = counts.filter((c) => c.count).map(({ level, index, count }) => {
+    const swatch = el("i");
+    swatch.style.background = level.color;
+    const node = button({ onclick: () => {
+      state.level = state.level === index ? null : index; // a second tap clears it
+      state.tab = "cities";
+      drawMap();
+      drawPanel();
+    } }, swatch, level.name, el("b", { textContent: count }));
+    node.setAttribute("aria-pressed", String(state.level === index));
+    return node;
+  });
+  return el("section", {}, el("h2", { className: "headline", textContent: kind.summary(bad, fresh.length) }), bar,
+    el("div", { className: "filters" }, ...filters));
+}
+
+function citiesTab() {
+  const search = el("input", { type: "search", id: "search", value: state.search, placeholder: "Search a city or state" });
   search.setAttribute("aria-label", "Search a city or state");
   const list = el("ul", { className: "cities" });
   search.addEventListener("input", () => { state.search = search.value; fillList(list); });
   fillList(list);
-  panel.replaceChildren(
-    search,
-    el("h2", { textContent: `${kind.title} now` }),
-    levelBar(fresh),
-    ...(state.cameras.length ? [cameraList()] : []),
-    el("p", { className: "muted", textContent: `${kind.scale}, highest first. Choose a city for details and news.` }),
-    list);
+  return [el("label", { className: "search" }, icon("search"), search), list];
 }
 
 function fillList(list) {
@@ -186,116 +220,141 @@ function fillList(list) {
   const value = (city) => (city[state.kind].values ? city[state.kind].values[kind.main] : -Infinity);
   const cities = state.latest.cities
     .filter((city) => [city.name, city.state, ...city.also].some((name) => name.toLowerCase().includes(wanted)))
+    .filter((city) => state.level === null ||
+      (!staleReason(city[state.kind]) && levelOf(state.kind, value(city)) === kind.levels[state.level]))
     .sort((a, b) => value(b) - value(a) || a.name.localeCompare(b.name));
-  const items = cities.map((city) => {
-    const entry = city[state.kind];
-    const name = el("span", {}, city.name, el("small", { textContent: describe(entry) }));
-    return el("li", {}, el("button", { type: "button", onclick: () => selectCity(city.id) },
-      name, mark("chip", entry)));
-  });
-  list.replaceChildren(...(items.length ? items : [el("li", { textContent: "No city matches." })]));
+  const items = cities.map((city) => el("li", {}, button({ onclick: () => selectCity(city.id) },
+    el("span", {}, city.name, el("small", { textContent: city.state })),
+    el("small", { className: "level-name", textContent: describe(city[state.kind]) }), chip(city[state.kind]))));
+  list.replaceChildren(...(items.length ? items : [el("li", { className: "muted", textContent: "No city matches." })]));
 }
 
-// How many cities are at each level, as one bar plus words.
-function levelBar(cities) {
+function newsTab() {
+  if (!state.news) return [el("p", { textContent: "News could not be loaded." })];
   const kind = KINDS[state.kind];
-  const counts = kind.levels.map((level) => ({ level, count: 0 }));
-  for (const city of cities) {
-    const level = levelOf(state.kind, city[state.kind].values[kind.main]);
-    counts.find((c) => c.level === level).count += 1;
-  }
-  const used = counts.filter((c) => c.count);
-  if (!used.length) return el("p", { textContent: "No fresh readings right now." });
-  const bar = el("div", { className: "level-bar" }, ...used.map(({ level, count }) => {
-    const part = el("i");
-    part.style.background = level.color;
-    part.style.flexGrow = count;
-    return part;
-  }));
-  bar.setAttribute("aria-hidden", "true");
-  const words = used.map(({ level, count }) => `${count} ${level.name.toLowerCase()}`).join(", ");
-  return el("div", {}, bar, el("p", { textContent: `${words}.` }));
+  const onTopic = state.news.articles.filter((a) => a.topics.includes(state.kind));
+  const rest = state.news.articles.filter((a) => !a.topics.includes(state.kind));
+  return [
+    el("h3", { textContent: `${kind.title} news` }),
+    onTopic.length ? articleList(onTopic.slice(0, 8), true) : el("p", { className: "muted", textContent: "Nothing in the last 7 days." }),
+    el("h3", { textContent: "Latest from the cities" }), articleList(rest.slice(0, 15), true), newsNote()];
 }
+
+function camerasTab() {
+  return [
+    el("p", { className: "muted", textContent: "Only streams that owners publish on purpose. So far, all are places of worship." }),
+    el("ul", { className: "cities" }, ...state.cameras.map((camera) => el("li", {},
+      button({ onclick: () => openCamera(camera) }, icon("video"),
+        el("span", {}, camera.place, el("small", { textContent: cityById(camera.city).name })), icon("chevron-right")))))];
+}
+
+// ---------- panel: one city ----------
 
 function drawCity() {
   const kind = KINDS[state.kind];
-  const city = state.latest.cities.find((c) => c.id === state.cityId);
+  const city = cityById(state.cityId);
   const entry = city[state.kind];
-  const back = el("button", { type: "button", className: "back", textContent: "← All cities",
-    onclick: () => selectCity(null) });
-  const parts = [back, el("h2", {}, city.name, el("small", { textContent: ` ${city.state}` })),
-    glance(city)];
+  const history = el("section", {}, el("h3", { textContent: "Last 7 days" }), el("p", { textContent: "Loading…" }));
+  panel.replaceChildren(
+    button({ className: "back", onclick: () => selectCity(null) }, icon("arrow-left"), "All cities"),
+    hero(city, entry), glance(city), lookAround(city), cityNews(city), details(entry), history,
+    el("p", { className: "muted", textContent: kind.note }));
+  drawHistory(history, city.id, state.kind);
+}
 
+// The answer first: one number, what it means and what to do.
+function hero(city, entry) {
+  const kind = KINDS[state.kind];
+  const box = el("section", { className: "hero" }, el("h2", {}, city.name, el("small", { textContent: city.state })));
   const reason = staleReason(entry);
+  if (entry.values) {
+    const level = levelOf(state.kind, entry.values[kind.main]);
+    if (!reason) box.style.setProperty("--tone", level.color);
+    box.append(el("p", { className: "big" }, el("b", { textContent: kind.show(entry.values[kind.main]) }),
+      el("span", {}, el("strong", { textContent: describe(entry) }), el("small", { textContent: kind.scale }))));
+    if (!reason) box.append(el("p", { textContent: level.advice }));
+  }
   if (reason) {
-    parts.push(el("p", { className: "notice", textContent: entry.values
-      ? `Stale: these are the last values we received, not current ones. Reason: ${reason}`
+    box.append(el("p", { className: "notice", textContent: entry.values
+      ? `These are the last values we received, not current ones. Reason: ${reason}`
       : `No reading yet. Reason: ${reason}` }));
-  } else {
-    parts.push(el("p", { className: "advice", textContent: levelOf(state.kind, entry.values[kind.main]).advice }));
   }
   for (const flag of entry.flags) {
-    parts.push(el("p", { className: "notice unusual", textContent: `Unusual: ${flag}` }));
+    box.append(el("p", { className: "notice unusual" }, icon("triangle-alert"), el("span", { textContent: `Unusual: ${flag}` })));
   }
-  if (entry.values) {
-    const boxes = Object.entries(kind.fields).map(([field, [label, unit]]) =>
-      el("div", {}, el("dt", { textContent: label }),
-        el("dd", {}, String(entry.values[field] ?? "–"), el("small", { textContent: unit }))));
-    parts.push(el("dl", { className: "values" }, ...boxes),
-      el("p", { className: "muted", textContent:
-        `Reading for ${formatTime(entry.source_time)} (${age(entry.source_time)}). Collected ${formatTime(entry.collected_at)}.` }));
-  }
-  parts.push(lookAround(city), newsSection(city));
-
-  const history = el("div", {}, el("h3", { textContent: "Last 7 days" }), el("p", { textContent: "Loading…" }));
-  parts.push(history, el("p", { className: "muted", textContent: kind.note }));
-  panel.replaceChildren(...parts);
-  drawHistory(history, city.id, state.kind);
+  return box;
 }
 
 // Air, heat and water side by side. Each card also switches the view.
 function glance(city) {
-  const cards = Object.entries(KINDS).map(([kindName, kind]) => {
-    const card = el("button", { type: "button", onclick: () => selectKind(kindName) },
-      el("span", { className: "muted", textContent: kind.title }),
-      mark("chip", city[kindName], kindName),
+  return el("div", { className: "glance" }, ...Object.entries(KINDS).map(([kindName, kind]) => {
+    const card = button({ onclick: () => selectKind(kindName) },
+      el("span", {}, icon(kind.icon), kind.title), chip(city[kindName], kindName),
       el("small", { textContent: describe(city[kindName], kindName) }));
     card.setAttribute("aria-pressed", String(kindName === state.kind));
     return card;
-  });
-  return el("div", { className: "glance" }, ...cards);
+  }));
 }
 
-function newsSection(city) {
-  const kind = KINDS[state.kind];
-  const box = el("div", { className: "news" }, el("h3", { textContent: `${kind.title} news: ${city.name}` }));
+function lookAround(city) {
+  const at = `${city.lat},${city.lon}`;
+  const cameras = state.cameras.filter((camera) => camera.city === city.id);
+  const box = el("section", {}, el("h3", { textContent: "Look around" }), el("div", { className: "actions" },
+    button({ className: "main-action", onclick: () => set3d(!state.is3d) }, icon("box"), state.is3d ? "Leave 3D" : "3D view"),
+    outsideLink(`https://earth.google.com/web/@${at},0a,6000d,35y,0h,60t,0r`, icon("globe"), "Google Earth"),
+    outsideLink(`https://www.google.com/maps/@?api=1&map_action=map&center=${encodeURIComponent(at)}&zoom=15&basemap=satellite`,
+      icon("satellite"), "Satellite"),
+    ...cameras.map((camera) => button({ onclick: () => openCamera(camera) }, icon("video"), camera.place))));
+  if (!cameras.length) {
+    box.append(el("p", { className: "muted", textContent: `No official public live camera found for ${city.name} yet.` }));
+  }
+  return box;
+}
+
+function cityNews(city) {
+  const box = el("section", {}, el("h3", { textContent: `Latest from ${city.name}` }));
   if (!state.news) {
     box.append(el("p", { textContent: "News could not be loaded." }));
     return box;
   }
-  const updated = state.news.topics[state.kind].last_success_at;
-  if (!updated) {
-    box.append(el("p", { textContent: "This news has not loaded yet. The collector tries again every hour." }));
+  // First what matches the current view, then headlines that name the city. Newest first within each.
+  const names = [city.name, ...city.also].map((name) => name.toLowerCase());
+  const rank = (a) => (a.topics.includes(state.kind) ? 2 : 0) + (names.some((name) => a.title.toLowerCase().includes(name)) ? 1 : 0);
+  const articles = state.news.articles.filter((a) => a.cities.includes(city.id)).sort((a, b) => rank(b) - rank(a));
+  if (!articles.length) {
+    box.append(el("p", { className: "muted", textContent: `No headlines about ${city.name} in the last 7 days.` }));
     return box;
   }
-  const onTopic = state.news.articles.filter((a) => a.topic === state.kind);
-  const local = onTopic.filter((a) => a.cities.includes(city.id)).slice(0, HEADLINES);
-  if (local.length) {
-    box.append(headlines(local));
-  } else {
-    box.append(el("p", { textContent: `No headlines naming ${city.name} in the last 7 days.` }));
-    const national = onTopic.filter((a) => !a.cities.length).slice(0, 3);
-    if (national.length) box.append(el("h4", { textContent: "More from Indian media" }), headlines(national));
+  box.append(articleList(articles.slice(0, state.headlines)));
+  if (articles.length > state.headlines) {
+    box.append(button({ className: "more", onclick: () => { state.headlines = Infinity; box.replaceWith(cityNews(city)); } },
+      `Show ${articles.length - state.headlines} more`));
   }
-  box.append(el("p", { className: "muted", textContent:
-    `Matched by keyword, so some may be off topic. Updated ${age(updated)}; refreshes about every 4 hours.` }));
+  box.append(newsNote());
   return box;
 }
 
-function headlines(articles) {
-  return el("ul", {}, ...articles.map((article) => el("li", {},
-    el("a", { href: article.url, target: "_blank", rel: "noopener noreferrer", textContent: article.title }),
-    el("small", { textContent: `${article.source}, ${age(article.seen_at)}` }))));
+function articleList(articles, withCity = false) {
+  return el("ul", { className: "news" }, ...articles.map((article) => {
+    const about = withCity ? `${article.cities.map((id) => cityById(id).name).join(", ")} · ` : "";
+    return el("li", {}, outsideLink(article.url,
+      el("span", { textContent: article.title }),
+      el("small", {}, ...article.topics.map((topic) => el("em", { textContent: KINDS[topic].title })),
+        `${about}${article.source} · ${age(article.seen_at)}`)));
+  }));
+}
+
+const newsNote = () => el("p", { className: "muted", textContent:
+  `Matched automatically, so a few may be off topic. English only. Updated ${state.news.last_success_at ? age(state.news.last_success_at) : "never"}.` });
+
+function details(entry) {
+  if (!entry.values) return "";
+  return el("section", {}, el("h3", { textContent: "Details" }),
+    el("dl", { className: "values" }, ...Object.entries(KINDS[state.kind].fields).map(([field, [label, unit]]) =>
+      el("div", {}, el("dt", { textContent: label }),
+        el("dd", {}, String(entry.values[field] ?? "–"), el("small", { textContent: unit }))))),
+    el("p", { className: "muted", textContent:
+      `Reading for ${formatTime(entry.source_time)} (${age(entry.source_time)}). Collected ${formatTime(entry.collected_at)}.` }));
 }
 
 async function drawHistory(box, cityId, kindName) {
@@ -338,31 +397,71 @@ function historyTable(points, kind) {
     el("div", { className: "table" }, table));
 }
 
-const isPhone = matchMedia("(max-width: 760px)");
+// ---------- live cameras ----------
+
+const viewer = document.getElementById("viewer");
+const viewerBody = document.getElementById("viewer-body");
+
+function openCamera(camera) {
+  document.getElementById("viewer-title").textContent = camera.place;
+  document.getElementById("viewer-note").replaceChildren(
+    `Published by ${camera.owner} on YouTube. It can go offline at any time: `,
+    outsideLink(camera.channel, "open the owner's channel"), ".");
+  viewerBody.replaceChildren(el("iframe", {
+    src: `https://www.youtube-nocookie.com/embed/${camera.video}?autoplay=1&mute=1`,
+    title: `Live camera: ${camera.place}`,
+    allow: "autoplay; fullscreen; picture-in-picture",
+    referrerPolicy: "strict-origin-when-cross-origin", // YouTube refuses players that hide where they are
+  }));
+  viewer.showModal();
+}
+viewer.addEventListener("close", () => viewerBody.replaceChildren()); // this is what stops the video
+document.getElementById("viewer-close").append(icon("x"));
+document.getElementById("viewer-close").addEventListener("click", () => viewer.close());
+
+// ---------- choosing ----------
+
+// The address bar remembers the view, so a link such as #pune/water can be shared.
+function saveAddress() {
+  history.replaceState(null, "", state.cityId || state.kind !== "air" ? `#${state.cityId || ""}/${state.kind}` : location.pathname);
+}
+
+function readAddress() {
+  const [cityId, kindName] = location.hash.slice(1).split("/");
+  if (KINDS[kindName]) state.kind = kindName;
+  state.cityId = state.latest && cityById(cityId) ? cityId : null;
+}
 
 function selectCity(cityId) {
   state.cityId = cityId;
-  drawMarkers();
+  state.headlines = HEADLINES;
+  if (state.is3d) set3d(false);
+  else cityMap.goTo(cityId && cityById(cityId));
+  saveAddress();
+  drawMap();
   drawPanel();
-  panel.scrollTop = 0;
-  if (cityId && isPhone.matches) panel.scrollIntoView({ behavior: "smooth" });
+  document.getElementById("panel-area").scrollTop = 0;
+  if (isPhone.matches) scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function selectKind(kindName) {
   state.kind = kindName;
-  for (const button of document.querySelectorAll(".switch button")) {
-    button.setAttribute("aria-pressed", String(button.dataset.kind === kindName));
-  }
+  state.level = null;
+  saveAddress();
   draw();
 }
 
 // ---------- start ----------
 
 function draw() {
-  drawLegend();
+  switcher.replaceChildren(...Object.entries(KINDS).map(([kindName, kind]) => {
+    const node = button({ onclick: () => selectKind(kindName) }, icon(kind.icon), kind.title);
+    node.setAttribute("aria-pressed", String(kindName === state.kind));
+    return node;
+  }));
   drawHealth();
   if (state.latest) {
-    drawMarkers();
+    drawMap();
     drawPanel();
   } else {
     panel.replaceChildren(el("p", { textContent: "Readings could not be loaded. Please try again later." }));
@@ -371,22 +470,38 @@ function draw() {
 
 async function refresh() {
   state.problem = null;
-  // Load separately, so one broken file does not hide the other.
-  const [latest, status, news, cameras] = await Promise.allSettled([
-    loadJson("data/latest.json"), loadJson("data/status.json"), loadJson("data/news.json"), loadJson("cameras.json")]);
-  if (latest.status === "fulfilled" && latest.value) state.latest = latest.value;
-  else state.problem = "The newest readings could not be loaded.";
-  if (status.status === "fulfilled" && status.value) state.status = status.value;
-  else state.problem = "The health file could not be loaded.";
-  if (news.status === "fulfilled" && news.value) state.news = news.value;
-  if (cameras.status === "fulfilled" && cameras.value) state.cameras = cameras.value;
+  // Load separately, so one broken file does not hide the others.
+  const files = { latest: "data/latest.json", status: "data/status.json", news: "data/news.json", cameras: "cameras.json" };
+  const results = await Promise.allSettled(Object.values(files).map(loadJson));
+  Object.keys(files).forEach((name, i) => {
+    if (results[i].status === "fulfilled" && results[i].value) state[name] = results[i].value;
+    else if (name === "latest" || name === "status") state.problem = "The newest data could not be loaded.";
+  });
+}
+
+async function refreshAndDraw() {
+  await refresh();
   // Do not redraw the panel under someone who is typing a search.
   if (document.activeElement && document.activeElement.id === "search") return;
   draw();
 }
 
-for (const button of document.querySelectorAll(".switch button")) {
-  button.addEventListener("click", () => selectKind(button.dataset.kind));
+async function start() {
+  const mapStarted = cityMap.start(selectCity).catch((error) => {
+    // Everything except the map still works without WebGL.
+    document.getElementById("map").replaceChildren(el("p", { className: "map-problem",
+      textContent: `The map could not start (${error.message}). The city list still works.` }));
+  });
+  await refresh();
+  if (state.latest) readAddress();
+  draw();
+  await mapStarted;
+  if (state.cityId) cityMap.goTo(cityById(state.cityId));
 }
-refresh();
-setInterval(refresh, REFRESH_EVERY);
+
+document.getElementById("leave-3d").prepend(icon("arrow-left"));
+document.getElementById("leave-3d").addEventListener("click", () => set3d(false));
+new MutationObserver(() => state.latest && drawMap()) // grey dots differ between light and dark
+  .observe(document.documentElement, { attributeFilter: ["data-theme"] });
+start();
+setInterval(refreshAndDraw, REFRESH_EVERY);

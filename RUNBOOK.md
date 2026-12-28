@@ -47,11 +47,11 @@ This is upstream, so there is nothing to fix here. Do not raise the 3-hour limit
 
 ## E. News is missing or old
 
-Open the health badge to see the last success for each topic, then the newest **News** run in the Actions tab.
-New headlines reach the map at the next **Collect and publish** run.
+Open the health badge to see when news last updated, then the **Collect news** step of the newest
+**Collect and publish** run. That step may fail without failing the run.
 
-- **`HTTP 429`:** GDELT allows very few requests, and GitHub's machines are shared. Each topic is tried once
-  per run and again an hour later, usually from another machine. Several refusals in a row are normal. Old headlines stay for up to 7 days. Readings are not affected.
+- **A download failed:** nothing to do. The next run starts again at the first file that failed.
+- **A publisher is missing:** add its domain to `PUBLISHERS` in `collector/news.py`.
 - **Wrong city:** add a `news_as` list to that city in `collector/cities.json`, as Anand has.
 
 ## Failure drill
@@ -71,7 +71,7 @@ The owner probably restarted the stream, which gives it a new video ID.
 2. Copy the 11 characters after `watch?v=` into `video` in `site/cameras.json`, and push.
 3. If the channel no longer streams, delete its line.
 
-## The 3D view does not load
+## The map does not load
 
-Check that https://tiles.openfreemap.org/styles/liberty opens. It is a free service with no guarantee.
-The main map does not depend on it.
+Check that https://tiles.openfreemap.org/styles/positron opens. It is a free service with no guarantee.
+The city list, news and charts do not depend on it.

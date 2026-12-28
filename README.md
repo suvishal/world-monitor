@@ -1,7 +1,7 @@
 # World Monitor
 
 A public map of estimated air quality, heat and rainfall for 124 Indian cities, refreshed about every hour,
-with local headlines refreshed about every 4 hours, a 3D view of every city and a few official live cameras.
+with local news for each city, a 3D view of every city and a few official live cameras.
 
 **Live map:** https://suvishal.github.io/world-monitor/
 
@@ -14,16 +14,16 @@ flowchart LR
   T["GitHub Actions<br>hourly or manual"] --> C["Collector<br>Python"]
   W["Open-Meteo<br>weather API"] --> C
   A["Open-Meteo<br>air quality API"] --> C
-  N["GDELT<br>news index"] --> C
+  N["GDELT<br>open news files"] --> C
   C --> F["JSON files<br>in this repo"]
   F --> P["GitHub Pages"]
   P --> B["Map in<br>your browser"]
 ```
 
-1. GitHub Actions starts the collector at 17 minutes past each hour.
+1. GitHub Actions starts the collector at 13 minutes past each hour.
 2. The collector asks each API about each city, checks the answers and saves them as JSON.
-3. The same run commits the JSON and publishes the `site/` folder.
-   A separate **News** workflow checks hourly and refreshes any headlines older than about 4 hours.
+3. The same run reads the news files published since the last run and keeps headlines about our cities.
+   Then it commits the JSON and publishes the `site/` folder.
 4. The browser loads the JSON and draws the map. There is no server or database.
 
 | Path | What it does |
@@ -33,7 +33,9 @@ flowchart LR
 | `collector/news.py` | Finds headlines and matches them to cities |
 | `collector/storage.py` | JSON files and the duplicate check |
 | `collector/main.py` | Runs one collection and works out system health |
-| `site/viewer.js` | The pop-up for 3D views and live cameras |
+| `site/app.js` | The panel: summary, city list, one city, news and cameras |
+| `site/map.js` | The map, its dots and the 3D view |
+| `site/kinds.js` | Levels, colours and advice for air, heat and water |
 | `site/cameras.json` | Hand-checked list of live cameras |
 | `site/data/latest.json` | Newest reading per city, for the map |
 | `site/data/history/<city>.json` | One city's last 8 days, for the charts |
@@ -48,8 +50,10 @@ flowchart LR
 | One request per city per API | A failure affects one city only | 248 requests an hour (5,952 a day; the free limit is 10,000) |
 | One history file per city | Opening a city downloads one small file, not every city's data | Older days are only in the Git history |
 | Heat and rainfall from one request | No extra API calls | If weather fails, both go stale |
-| 3 broad news searches, matched to cities by us | GDELT refuses frequent requests, so 372 separate searches would fail | Matching by keyword is imperfect |
-| News runs in its own workflow | Slow or refused news searches cannot delay or break the readings | New headlines appear at the next hourly publish |
+| News from GDELT's open files, not its search service | The search service refused most of our requests. The files have never refused one | We download about 5 MB per 15 minutes and filter it ourselves |
+| Only listed Indian publishers | Most other matches were websites reposting agency stories | A good publisher we have not listed is missed |
+| A headline counts as local only if it names the city, or the article mentions that city most | Passing mentions are not local news | Some real local stories are missed |
+| News runs last and may fail | Missing headlines must never block the readings | News can be older than the readings |
 | News never affects the health badge | A missing headline is not a wrong reading | News problems only show inside the badge |
 | All-or-nothing readings | Never mixes values from different times | One bad field rejects the whole reading |
 | Retry only timeouts, network errors, invalid JSON and 5xx (3 attempts) | These are often temporary. A 4xx is not | A few seconds slower during trouble |
@@ -60,9 +64,10 @@ flowchart LR
 
 ## 3D view and live cameras
 
-**3D** uses [MapLibre](https://maplibre.org/), because Leaflet can only draw flat maps. Buildings and streets come
-from [OpenFreeMap](https://openfreemap.org/) and ground height from open terrain tiles. None of them needs a key.
-The library is about 415 KB compressed, so the browser downloads it only when someone opens a 3D view.
+The whole map uses [MapLibre](https://maplibre.org/), which can tilt into 3D. An earlier version used Leaflet,
+which only draws flat maps. MapLibre is bigger (about 415 KB compressed against 42 KB), but one library now does both.
+The basemap and buildings come from [OpenFreeMap](https://openfreemap.org/) and ground height from open terrain
+tiles. None of them needs a key. Without WebGL2 the map cannot start, but the rest of the page still works.
 Google's own 3D tiles need a billing account, so the site links to Google Earth and Google Maps instead.
 
 **Cameras** are listed by hand in `site/cameras.json`. The rules for adding one:
@@ -101,10 +106,8 @@ from the official order. Coordinates come from Open-Meteo's geocoding API.
   stream for the others. We judged ownership from channel names, not by contacting the owners.
 - The site cannot tell whether a camera is streaming right now. If it is offline, YouTube's player says so.
 - 3D buildings come from OpenStreetMap volunteers. Many are missing or have guessed heights.
-- Headlines are matched by city name. Cities that share a name with another place or person can be matched wrongly,
-  small cities will often have none, and only English headlines are searched.
-- GDELT often refuses GitHub's shared machines, so a topic can take several hourly tries to refresh.
-
+- News is matched automatically, so a few headlines will be off topic. It is English only, and small cities
+  often have none.
 - Outside Europe, the air model has a grid of about 45 km and updates every 12 hours. It cannot show neighbourhood differences.
 - The AQI comes directly from Open-Meteo. It covers gases as well as particles, and may not match the PM values shown for the same hour.
 - GitHub can delay or drop scheduled runs, so "hourly" is a target.
@@ -151,6 +154,6 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 
 ## Credits
 
-- 3D map: [MapLibre](https://maplibre.org/), [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/), and [Tilezen Joerd terrain](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
-- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), drawn with [Leaflet](https://leafletjs.com/).
+- Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- Font: [Figtree](https://github.com/erikdkennedy/figtree) (OFL). Icons: [Lucide](https://lucide.dev) (ISC).
