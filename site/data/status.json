@@ -1,17 +1,17 @@
 {
- "checked_at": "2026-12-28T14:55:14Z",
+ "checked_at": "2026-12-28T15:07:00Z",
  "overall": "ok",
  "sources": {
   "air": {
    "succeeded": 20,
    "failed": 0,
-   "last_success_at": "2026-12-28T14:55:14Z",
+   "last_success_at": "2026-12-28T15:07:00Z",
    "errors": {}
   },
   "heat": {
    "succeeded": 20,
    "failed": 0,
-   "last_success_at": "2026-12-28T14:55:14Z",
+   "last_success_at": "2026-12-28T15:07:00Z",
    "errors": {}
   }
  }

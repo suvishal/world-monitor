@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-28T14:55:14Z",
+ "generated_at": "2026-12-28T15:07:00Z",
  "cities": [
   {
    "id": "delhi",
@@ -8,23 +8,23 @@
    "lon": 77.209,
    "air": {
     "values": {
-     "pm2_5": 67.5,
-     "pm10": 68.7,
-     "us_aqi": 182
+     "pm2_5": 68.2,
+     "pm10": 69.4,
+     "us_aqi": 178
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 15.1,
-     "feels_like": 14.7
+     "temperature": 15.0,
+     "feels_like": 14.6
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -37,23 +37,23 @@
    "lon": 72.8777,
    "air": {
     "values": {
-     "pm2_5": 39.0,
-     "pm10": 43.4,
-     "us_aqi": 116
+     "pm2_5": 38.9,
+     "pm10": 41.7,
+     "us_aqi": 117
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 23.3,
-     "feels_like": 23.9
+     "temperature": 23.2,
+     "feels_like": 23.7
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -66,12 +66,12 @@
    "lon": 88.3639,
    "air": {
     "values": {
-     "pm2_5": 198.8,
-     "pm10": 201.2,
-     "us_aqi": 209
+     "pm2_5": 193.2,
+     "pm10": 195.6,
+     "us_aqi": 211
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [
      "AQI above 200"
     ],
@@ -80,11 +80,11 @@
    },
    "heat": {
     "values": {
-     "temperature": 22.4,
-     "feels_like": 25.5
+     "temperature": 22.3,
+     "feels_like": 25.4
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -97,12 +97,12 @@
    "lon": 80.2707,
    "air": {
     "values": {
-     "pm2_5": 11.0,
-     "pm10": 16.2,
+     "pm2_5": 10.6,
+     "pm10": 15.5,
      "us_aqi": 55
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -110,10 +110,10 @@
    "heat": {
     "values": {
      "temperature": 27.0,
-     "feels_like": 30.4
+     "feels_like": 30.5
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -126,23 +126,23 @@
    "lon": 77.5946,
    "air": {
     "values": {
-     "pm2_5": 14.1,
-     "pm10": 15.7,
+     "pm2_5": 14.5,
+     "pm10": 16.1,
      "us_aqi": 60
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 24.1,
-     "feels_like": 24.3
+     "temperature": 23.9,
+     "feels_like": 24.2
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -155,23 +155,23 @@
    "lon": 78.4867,
    "air": {
     "values": {
-     "pm2_5": 27.0,
-     "pm10": 29.5,
-     "us_aqi": 94
+     "pm2_5": 26.1,
+     "pm10": 29.1,
+     "us_aqi": 93
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 24.3,
-     "feels_like": 25.0
+     "temperature": 24.1,
+     "feels_like": 24.9
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -184,12 +184,12 @@
    "lon": 83.2185,
    "air": {
     "values": {
-     "pm2_5": 23.4,
-     "pm10": 27.3,
-     "us_aqi": 134
+     "pm2_5": 20.7,
+     "pm10": 24.0,
+     "us_aqi": 131
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -197,10 +197,10 @@
    "heat": {
     "values": {
      "temperature": 23.8,
-     "feels_like": 26.8
+     "feels_like": 26.7
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -213,23 +213,23 @@
    "lon": 72.5714,
    "air": {
     "values": {
-     "pm2_5": 28.4,
-     "pm10": 29.5,
+     "pm2_5": 25.7,
+     "pm10": 26.5,
      "us_aqi": 79
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 20.4,
-     "feels_like": 17.5
+     "temperature": 20.1,
+     "feels_like": 17.2
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -242,23 +242,23 @@
    "lon": 73.8567,
    "air": {
     "values": {
-     "pm2_5": 50.6,
-     "pm10": 52.9,
-     "us_aqi": 123
+     "pm2_5": 58.7,
+     "pm10": 60.8,
+     "us_aqi": 122
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 24.8,
-     "feels_like": 25.7
+     "temperature": 24.5,
+     "feels_like": 25.5
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -271,23 +271,23 @@
    "lon": 75.7873,
    "air": {
     "values": {
-     "pm2_5": 57.4,
-     "pm10": 59.6,
-     "us_aqi": 166
+     "pm2_5": 54.9,
+     "pm10": 56.8,
+     "us_aqi": 164
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 17.0,
-     "feels_like": 14.3
+     "temperature": 16.8,
+     "feels_like": 14.1
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -300,23 +300,23 @@
    "lon": 80.9462,
    "air": {
     "values": {
-     "pm2_5": 100.4,
-     "pm10": 102.0,
+     "pm2_5": 116.9,
+     "pm10": 118.5,
      "us_aqi": 182
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 18.9,
-     "feels_like": 21.6
+     "temperature": 18.7,
+     "feels_like": 21.4
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -329,23 +329,23 @@
    "lon": 80.3319,
    "air": {
     "values": {
-     "pm2_5": 85.2,
-     "pm10": 86.4,
+     "pm2_5": 95.2,
+     "pm10": 96.4,
      "us_aqi": 168
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 19.7,
-     "feels_like": 22.1
+     "temperature": 19.5,
+     "feels_like": 22.0
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -358,23 +358,23 @@
    "lon": 79.0882,
    "air": {
     "values": {
-     "pm2_5": 56.7,
-     "pm10": 58.3,
-     "us_aqi": 148
+     "pm2_5": 58.3,
+     "pm10": 60.1,
+     "us_aqi": 147
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 23.6,
-     "feels_like": 25.1
+     "temperature": 23.4,
+     "feels_like": 25.0
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -387,23 +387,23 @@
    "lon": 75.8577,
    "air": {
     "values": {
-     "pm2_5": 68.7,
-     "pm10": 71.2,
+     "pm2_5": 79.4,
+     "pm10": 82.2,
      "us_aqi": 167
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 22.8,
-     "feels_like": 22.8
+     "temperature": 22.7,
+     "feels_like": 22.7
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -416,23 +416,23 @@
    "lon": 77.4126,
    "air": {
     "values": {
-     "pm2_5": 60.5,
-     "pm10": 62.6,
+     "pm2_5": 62.2,
+     "pm10": 64.5,
      "us_aqi": 155
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 21.0,
-     "feels_like": 21.1
+     "temperature": 20.7,
+     "feels_like": 20.8
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -445,23 +445,23 @@
    "lon": 85.1376,
    "air": {
     "values": {
-     "pm2_5": 107.6,
-     "pm10": 109.2,
+     "pm2_5": 112.2,
+     "pm10": 113.9,
      "us_aqi": 189
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 18.2,
-     "feels_like": 20.0
+     "temperature": 18.0,
+     "feels_like": 19.9
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -474,23 +474,23 @@
    "lon": 72.8311,
    "air": {
     "values": {
-     "pm2_5": 49.5,
-     "pm10": 51.0,
+     "pm2_5": 51.2,
+     "pm10": 52.7,
      "us_aqi": 111
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 21.3,
-     "feels_like": 19.2
+     "temperature": 21.2,
+     "feels_like": 19.1
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -503,23 +503,23 @@
    "lon": 76.2673,
    "air": {
     "values": {
-     "pm2_5": 37.1,
-     "pm10": 41.9,
-     "us_aqi": 143
+     "pm2_5": 40.6,
+     "pm10": 45.4,
+     "us_aqi": 133
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 29.3,
+     "temperature": 29.2,
      "feels_like": 33.5
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -532,23 +532,23 @@
    "lon": 91.7362,
    "air": {
     "values": {
-     "pm2_5": 49.1,
-     "pm10": 50.1,
-     "us_aqi": 120
+     "pm2_5": 54.7,
+     "pm10": 55.6,
+     "us_aqi": 121
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 20.0,
-     "feels_like": 21.8
+     "temperature": 19.8,
+     "feels_like": 21.7
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
@@ -561,23 +561,23 @@
    "lon": 85.8245,
    "air": {
     "values": {
-     "pm2_5": 53.1,
-     "pm10": 56.5,
-     "us_aqi": 165
+     "pm2_5": 49.8,
+     "pm10": 52.9,
+     "us_aqi": 164
     },
-    "source_time": "2026-12-28T14:00:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
    },
    "heat": {
     "values": {
-     "temperature": 22.7,
-     "feels_like": 25.5
+     "temperature": 22.5,
+     "feels_like": 25.4
     },
-    "source_time": "2026-12-28T14:45:00Z",
-    "collected_at": "2026-12-28T14:51:33Z",
+    "source_time": "2026-12-28T15:00:00Z",
+    "collected_at": "2026-12-28T15:07:00Z",
     "flags": [],
     "stale": false,
     "stale_reason": null
