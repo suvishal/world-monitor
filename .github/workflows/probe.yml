@@ -7,24 +7,16 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v6
       - run: |
-          cat > p.py <<'P'
-          import json,sys,datetime
-          from collector import fetch,news
-          C=json.load(open("collector/cities.json"))
-          def note(t,m): print(f"::notice title={t}::"+str(m).replace("%","%25").replace("\n","%0A")[:3500])
-          try: note("weather",json.dumps(fetch.fetch("weather",[c for c in C if c["id"]=="hyderabad"][0]),ensure_ascii=False))
-          except Exception as e: note("weather",repr(e))
-          raw={}
-          def s(t):
-              raw[t]=news.search_gdelt(t); return raw[t]
-          n=news.update_news({},C,datetime.datetime.now(datetime.timezone.utc),search=s)
-          note("news-state",json.dumps(n["topics"])+str({t:len(v) for t,v in raw.items()}))
-          for t in news.TOPICS:
-              a=[x for x in n["articles"] if x["topic"]==t]
-              note("news-"+t,f"{len(a)} kept, {sum(bool(x['cities']) for x in a)} with city\n"+"\n".join(f"{x['cities']} {x['title'][:110]} [{x['source']}]" for x in sorted(a,key=lambda x:not x['cities'])[:24]))
-          P
-          PYTHONPATH=. python3 p.py
+          n=0
+          t() { # span max query
+            out=$(curl -sS -m 30 -o body -w '%{http_code}' -G https://api.gdeltproject.org/api/v2/doc/doc -A world-monitor --data-urlencode "query=$3 sourcecountry:IN sourcelang:english" -d mode=artlist -d format=json -d sort=datedesc -d timespan=$1 -d maxrecords=$2 2>&1) || true
+            n=$((n+1)); echo "::notice title=$n::$out span=$1 max=$2 $3 -> $(jq '.articles|length' body 2>/dev/null || head -c 80 body)"; rm -f body; sleep 40; }
+          t 3d 250 '("air quality" OR "air pollution" OR AQI OR smog)'
+          t 1d 75 '"air quality"'
+          t 1d 75 '("water supply" OR reservoir)'
+          t 3d 250 '(heatwave OR "heat wave" OR "cold wave" OR "maximum temperature" OR "minimum temperature")'
+          t 1d 75 '("air quality" OR "air pollution" OR AQI OR smog)'
+          t 1d 75 '("water level" OR reservoir OR "water supply" OR flood OR "water crisis" OR "heavy rain")'
