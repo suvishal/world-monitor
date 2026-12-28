@@ -1,0 +1,587 @@
+{
+ "generated_at": "2026-12-28T14:51:33Z",
+ "cities": [
+  {
+   "id": "delhi",
+   "name": "Delhi",
+   "lat": 28.6139,
+   "lon": 77.209,
+   "air": {
+    "values": {
+     "pm2_5": 67.5,
+     "pm10": 68.7,
+     "us_aqi": 182
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 15.1,
+     "feels_like": 14.7
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "mumbai",
+   "name": "Mumbai",
+   "lat": 19.076,
+   "lon": 72.8777,
+   "air": {
+    "values": {
+     "pm2_5": 39.0,
+     "pm10": 43.4,
+     "us_aqi": 116
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 23.3,
+     "feels_like": 23.9
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "kolkata",
+   "name": "Kolkata",
+   "lat": 22.5726,
+   "lon": 88.3639,
+   "air": {
+    "values": {
+     "pm2_5": 198.8,
+     "pm10": 201.2,
+     "us_aqi": 209
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [
+     "AQI above 200"
+    ],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 22.4,
+     "feels_like": 25.5
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "chennai",
+   "name": "Chennai",
+   "lat": 13.0827,
+   "lon": 80.2707,
+   "air": {
+    "values": {
+     "pm2_5": 11.0,
+     "pm10": 16.2,
+     "us_aqi": 55
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 27.0,
+     "feels_like": 30.4
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "bengaluru",
+   "name": "Bengaluru",
+   "lat": 12.9716,
+   "lon": 77.5946,
+   "air": {
+    "values": {
+     "pm2_5": 14.1,
+     "pm10": 15.7,
+     "us_aqi": 60
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 24.1,
+     "feels_like": 24.3
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "hyderabad",
+   "name": "Hyderabad",
+   "lat": 17.385,
+   "lon": 78.4867,
+   "air": {
+    "values": {
+     "pm2_5": 27.0,
+     "pm10": 29.5,
+     "us_aqi": 94
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 24.3,
+     "feels_like": 25.0
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "visakhapatnam",
+   "name": "Visakhapatnam",
+   "lat": 17.6868,
+   "lon": 83.2185,
+   "air": {
+    "values": {
+     "pm2_5": 23.4,
+     "pm10": 27.3,
+     "us_aqi": 134
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 23.8,
+     "feels_like": 26.8
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "ahmedabad",
+   "name": "Ahmedabad",
+   "lat": 23.0225,
+   "lon": 72.5714,
+   "air": {
+    "values": {
+     "pm2_5": 28.4,
+     "pm10": 29.5,
+     "us_aqi": 79
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 20.4,
+     "feels_like": 17.5
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "pune",
+   "name": "Pune",
+   "lat": 18.5204,
+   "lon": 73.8567,
+   "air": {
+    "values": {
+     "pm2_5": 50.6,
+     "pm10": 52.9,
+     "us_aqi": 123
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 24.8,
+     "feels_like": 25.7
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "jaipur",
+   "name": "Jaipur",
+   "lat": 26.9124,
+   "lon": 75.7873,
+   "air": {
+    "values": {
+     "pm2_5": 57.4,
+     "pm10": 59.6,
+     "us_aqi": 166
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 17.0,
+     "feels_like": 14.3
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "lucknow",
+   "name": "Lucknow",
+   "lat": 26.8467,
+   "lon": 80.9462,
+   "air": {
+    "values": {
+     "pm2_5": 100.4,
+     "pm10": 102.0,
+     "us_aqi": 182
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 18.9,
+     "feels_like": 21.6
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "kanpur",
+   "name": "Kanpur",
+   "lat": 26.4499,
+   "lon": 80.3319,
+   "air": {
+    "values": {
+     "pm2_5": 85.2,
+     "pm10": 86.4,
+     "us_aqi": 168
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 19.7,
+     "feels_like": 22.1
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "nagpur",
+   "name": "Nagpur",
+   "lat": 21.1458,
+   "lon": 79.0882,
+   "air": {
+    "values": {
+     "pm2_5": 56.7,
+     "pm10": 58.3,
+     "us_aqi": 148
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 23.6,
+     "feels_like": 25.1
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "indore",
+   "name": "Indore",
+   "lat": 22.7196,
+   "lon": 75.8577,
+   "air": {
+    "values": {
+     "pm2_5": 68.7,
+     "pm10": 71.2,
+     "us_aqi": 167
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 22.8,
+     "feels_like": 22.8
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "bhopal",
+   "name": "Bhopal",
+   "lat": 23.2599,
+   "lon": 77.4126,
+   "air": {
+    "values": {
+     "pm2_5": 60.5,
+     "pm10": 62.6,
+     "us_aqi": 155
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 21.0,
+     "feels_like": 21.1
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "patna",
+   "name": "Patna",
+   "lat": 25.5941,
+   "lon": 85.1376,
+   "air": {
+    "values": {
+     "pm2_5": 107.6,
+     "pm10": 109.2,
+     "us_aqi": 189
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 18.2,
+     "feels_like": 20.0
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "surat",
+   "name": "Surat",
+   "lat": 21.1702,
+   "lon": 72.8311,
+   "air": {
+    "values": {
+     "pm2_5": 49.5,
+     "pm10": 51.0,
+     "us_aqi": 111
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 21.3,
+     "feels_like": 19.2
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "kochi",
+   "name": "Kochi",
+   "lat": 9.9312,
+   "lon": 76.2673,
+   "air": {
+    "values": {
+     "pm2_5": 37.1,
+     "pm10": 41.9,
+     "us_aqi": 143
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 29.3,
+     "feels_like": 33.5
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "guwahati",
+   "name": "Guwahati",
+   "lat": 26.1445,
+   "lon": 91.7362,
+   "air": {
+    "values": {
+     "pm2_5": 49.1,
+     "pm10": 50.1,
+     "us_aqi": 120
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 20.0,
+     "feels_like": 21.8
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  },
+  {
+   "id": "bhubaneswar",
+   "name": "Bhubaneswar",
+   "lat": 20.2961,
+   "lon": 85.8245,
+   "air": {
+    "values": {
+     "pm2_5": 53.1,
+     "pm10": 56.5,
+     "us_aqi": 165
+    },
+    "source_time": "2026-12-28T14:00:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   },
+   "heat": {
+    "values": {
+     "temperature": 22.7,
+     "feels_like": 25.5
+    },
+    "source_time": "2026-12-28T14:45:00Z",
+    "collected_at": "2026-12-28T14:51:33Z",
+    "flags": [],
+    "stale": false,
+    "stale_reason": null
+   }
+  }
+ ]
+}
