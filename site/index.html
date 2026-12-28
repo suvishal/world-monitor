@@ -3,18 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World Monitor: air and heat in Indian cities</title>
-  <meta name="description" content="Hourly air quality and heat estimates for 20 major Indian cities.">
+  <title>World Monitor: air, heat and water in Indian cities</title>
+  <meta name="description" content="Hourly air, heat and rainfall estimates, with local headlines, for 124 Indian cities.">
   <link rel="icon" href="data:,">
+  <!-- Runs before the page is drawn, so dark mode never flashes white. -->
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <h1>World Monitor <small>India</small></h1>
+    <button type="button" id="theme"></button>
     <div class="switch" role="group" aria-label="What to show">
       <button type="button" data-kind="air" aria-pressed="true">Air</button>
       <button type="button" data-kind="heat" aria-pressed="false">Heat</button>
+      <button type="button" data-kind="water" aria-pressed="false">Water</button>
     </div>
     <details id="health">
       <summary>Checking health…</summary>
@@ -27,7 +31,7 @@
       <div id="map"></div>
       <div id="legend"></div>
     </section>
-    <section id="panel" aria-live="polite"><p>Loading readings…</p></section>
+    <section id="panel"><p>Loading readings…</p></section>
   </main>
 
   <footer>
@@ -35,12 +39,15 @@
       Do not use them for medical or safety decisions. Times are in IST.</p>
     <p><a href="https://open-meteo.com/">Weather and air quality data by Open-Meteo.com</a>
       (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with air quality from
-      Copernicus Atmosphere Monitoring Service (CAMS). We add stale marks and unusual-reading flags.
+      Copernicus Atmosphere Monitoring Service (CAMS). Headlines found through
+      <a href="https://www.gdeltproject.org/">the GDELT Project</a>; each belongs to its publisher.
+      We add stale marks, rain totals and unusual-reading flags.
       <a href="https://github.com/suvishal/world-monitor">Code and method</a></p>
   </footer>
 
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="chart.js"></script>
+  <script src="kinds.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
