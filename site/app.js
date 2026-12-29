@@ -160,12 +160,32 @@ function drawHome() {
   panel.replaceChildren(stage(), tabs, ...content);
 }
 
+// When every reading is old, say so, and still show the last ones, in grey.
+function oldStage() {
+  const kind = KINDS[state.kind];
+  const known = state.latest.cities.filter((city) => city[state.kind].values);
+  if (!known.length) return el("section", { className: "stage" }, el("p", { textContent: "No readings yet." }));
+  const value = (city) => city[state.kind].values[kind.main];
+  const newest = Math.max(...known.map((city) => Date.parse(city[state.kind].source_time)));
+  const highest = Math.max(1, ...known.map(value));
+  const bars = skyline({
+    animate: false,
+    cities: [...known].sort((a, b) => b.lat - a.lat).map((city) => (
+      { id: city.id, label: `${city.name} was ${kind.show(value(city))}`, size: Math.max(0, value(city)) / highest, color: "#7a7a7a" })),
+    onPoint: (cityId) => cityMap.mark(cityId || ""),
+    onPick: selectCity,
+  });
+  return el("section", { className: "stage" },
+    el("h2", { className: "lead" }, el("span", { textContent: `These readings are from ${age(newest)}. New ones have not arrived yet.` })),
+    el("p", { className: "old-note", textContent: `Last reading: ${formatTime(newest)}. Do not treat it as current.` }), bars);
+}
+
 // The top of the home page: one big number, the skyline, and the levels as filters.
 function stage() {
   const kind = KINDS[state.kind];
   const value = (city) => city[state.kind].values[kind.main];
   const fresh = state.latest.cities.filter((city) => !staleReason(city[state.kind]));
-  if (!fresh.length) return el("section", { className: "stage" }, el("p", { textContent: "No fresh readings right now." }));
+  if (!fresh.length) return oldStage();
 
   const bad = fresh.filter((city) => value(city) > kind.badFrom).length;
   const top = fresh.reduce((best, city) => (value(city) > value(best) ? city : best));

@@ -1,12 +1,13 @@
 """Collects one round of readings. Run with: python -m collector.main"""
 
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from collector.fetch import SOURCES, FetchError, RateLimited, fetch
 from collector.readings import InvalidReading, find_flags, is_old, parse, to_text
 from collector.storage import CITIES_FILE, DATA_DIR, add_to_history, read_json, write_json
 
+FRESH_FOR = timedelta(minutes=50)  # newer than this, there is no need to ask again
 GIVE_UP_AFTER = 5  # failed requests in a row mean the source is down, not the cities
 
 
@@ -124,11 +125,23 @@ def _overall(cities, kinds):
     return "ok"
 
 
+def is_fresh(status, now):
+    """True if the last round got everything and is still recent."""
+    if status.get("overall") != "ok":
+        return False
+    checked_at = datetime.fromisoformat(status["checked_at"])
+    return now - checked_at < FRESH_FOR
+
+
 def main():
+    now = datetime.now(timezone.utc)
+    if os.environ.get("ALWAYS_COLLECT") != "yes" and is_fresh(read_json(DATA_DIR / "status.json", {}), now):
+        print("skipped: the readings are still fresh")
+        return
     status = collect(
         cities=read_json(CITIES_FILE, []),
         data_dir=DATA_DIR,
-        now=datetime.now(timezone.utc),
+        now=now,
         simulate_failure=os.environ.get("SIMULATE_FAILURE") or "none",
     )
     print(f"overall: {status['overall']}")

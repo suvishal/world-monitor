@@ -7,7 +7,8 @@ from datetime import timedelta
 import pytest
 
 from collector.fetch import FetchError, RateLimited
-from collector.main import GIVE_UP_AFTER, collect
+from collector.main import GIVE_UP_AFTER, collect, is_fresh
+from collector.readings import to_text
 from collector.storage import CITIES_FILE
 
 
@@ -147,3 +148,13 @@ def test_city_list():
     assert sum(city["tier"] == 1 for city in cities) == 8
     assert {"hyderabad", "visakhapatnam"} <= ids
     assert all(6 < c["lat"] < 37 and 68 < c["lon"] < 98 for c in cities)
+
+
+def test_a_recent_complete_round_is_fresh(now):
+    assert is_fresh({"overall": "ok", "checked_at": to_text(now - timedelta(minutes=20))}, now)
+
+
+def test_old_incomplete_or_missing_rounds_are_not_fresh(now):
+    assert not is_fresh({"overall": "ok", "checked_at": to_text(now - timedelta(minutes=55))}, now)
+    assert not is_fresh({"overall": "degraded", "checked_at": to_text(now)}, now)
+    assert not is_fresh({}, now)

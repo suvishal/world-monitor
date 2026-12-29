@@ -20,7 +20,7 @@ flowchart LR
   P --> B["Map in<br>your browser"]
 ```
 
-1. GitHub Actions starts the collector at 13 minutes past each hour.
+1. GitHub Actions tries to start the collector four times an hour. It skips if the readings are under 50 minutes old.
 2. The collector asks each API about each city, checks the answers and saves them as JSON.
 3. The same run reads the news files published since the last run and keeps headlines about our cities.
    Then it commits the JSON and publishes the `site/` folder.
@@ -115,7 +115,7 @@ from the official order. Coordinates come from Open-Meteo's geocoding API.
   often have none.
 - Outside Europe, the air model has a grid of about 45 km and updates every 12 hours. It cannot show neighbourhood differences.
 - The AQI comes directly from Open-Meteo. It covers gases as well as particles, and may not match the PM values shown for the same hour.
-- GitHub can delay or drop scheduled runs, so "hourly" is a target.
+- GitHub can delay or drop scheduled runs, even with four tries an hour, so "hourly" is a target.
 - Open-Meteo limits free use by IP address. GitHub's machines are shared, so other users could use up the limit.
 - The free API is for non-commercial use only: no ads or subscriptions.
 - History starts on the day the collector first ran. Past days are not backfilled.
