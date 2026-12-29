@@ -2,7 +2,7 @@
 
 const HOUR = 3600 * 1000;
 const STALE_AFTER = 3 * HOUR;       // the same limit as the collector
-const LIVE_AFTER = 2 * HOUR;       // our shared copy is hourly; older than this, ask Open-Meteo directly
+const FAR_AWAY = 300;               // km; further than this from every city, we cannot guess one
 const REFRESH_EVERY = 10 * 60 * 1000;
 const HISTORY_DAYS = 7;
 const HEADLINES = 5;
@@ -14,7 +14,8 @@ const TABS = { cities: "Cities", news: "News", cameras: "Cameras" };
 const state = {
   kind: "air", cityId: null, tab: "cities", search: "", level: null, headlines: HEADLINES, is3d: false,
   latest: null, status: null, news: null, cameras: [], problem: null, drawnKind: null,
-  live: null, // null, "loading", "done" or the reason it failed
+  live: null, // null, "loading" or the reason the last live request failed
+  myCity: null, // the visitor's own city, remembered on this device
 };
 const panel = document.getElementById("panel");
 const switcher = document.querySelector(".switch");
@@ -120,10 +121,10 @@ function drawHealth() {
   if (status) {
     const anyStale = latest && latest.cities.some((c) =>
       Object.keys(KINDS).some((kind) => staleReason(c[kind])));
-    const shown = state.cityId ? [cityById(state.cityId)] : latest ? latest.cities : [];
-    const isShownFresh = shown.every((city) => !staleReason(city[state.kind]));
-    if (state.live === "loading") summary = ["unknown", "Getting live data…"];
-    else if (state.live === "done" && isShownFresh) summary = ["good", "Live"];
+    const entry = latest && state.cityId && cityById(state.cityId)[state.kind];
+    if (state.live === "loading") summary = ["unknown", "Loading…"];
+    else if (entry && !staleReason(entry)) summary = ["good", Date.now() - Date.parse(entry.collected_at) < KEEP_LIVE_FOR ? "Live" : "Fresh"];
+    else if (entry) summary = ["bad", "Old reading"];
     else if (isLate(status.checked_at)) summary = ["bad", "Not updating"];
     else if (status.overall === "down") summary = ["bad", "Data sources down"];
     else if (anyStale || status.overall !== "ok") summary = ["warn", "Some data is stale"];
@@ -137,8 +138,7 @@ function drawHealth() {
         `${KINDS[kind].title}: ${source.succeeded} of ${total} cities updated. Last success: ${last}.` }));
     }
   }
-  if (state.live === "done") details.push(el("p", { textContent: "Our copy was old, so your browser got the readings on this screen straight from Open-Meteo." }));
-  else if (state.live && state.live !== "loading") details.push(el("p", { textContent: `Live readings could not be loaded: ${state.live}.` }));
+  if (state.live && state.live !== "loading") details.push(el("p", { textContent: `Live readings could not be loaded: ${state.live}.` }));
   if (state.news) {
     const last = state.news.last_success_at ? formatTime(state.news.last_success_at) : "never";
     const problem = state.news.error ? ` Last try failed: ${state.news.error}.` : "";
@@ -165,7 +165,20 @@ function drawHome() {
     return node;
   }));
   const content = { cities: citiesTab, news: newsTab, cameras: camerasTab }[state.tab]();
-  panel.replaceChildren(stage(), tabs, ...content);
+  panel.replaceChildren(myPlace(), stage(), tabs, ...content);
+}
+
+// The visitor's own city, or a way to find it.
+function myPlace() {
+  const city = state.myCity && cityById(state.myCity);
+  const find = button({ onclick: findMe }, icon("locate"), city ? "Find me again" : "Use my location");
+  if (!city) {
+    return el("section", { className: "my-place" }, find, el("p", { textContent: "Start with your own city, or search below." }));
+  }
+  const entry = city[state.kind];
+  const reading = entry.values ? KINDS[state.kind].show(entry.values[KINDS[state.kind].main]) : "–";
+  return el("section", { className: "my-place" }, button({ onclick: () => selectCity(city.id) },
+    icon("house"), `${city.name} ${reading}`), find);
 }
 
 // When most readings are old, say so, and still show the last ones, in grey.
@@ -185,7 +198,7 @@ function oldStage() {
     onPick: selectCity,
   });
   return el("section", { className: "stage" },
-    el("h2", { className: "lead" }, el("span", { textContent: `These readings are from ${age(typical)}. ${state.live === "loading" ? "Getting live ones now…" : "New ones have not arrived yet."}` })),
+    el("h2", { className: "lead" }, el("span", { textContent: `These readings are from ${age(typical)}. Open a city or zoom in for live ones.` })),
     el("p", { className: "old-note", textContent: `Most are from ${formatTime(typical)}. Do not treat them as current.` }), bars);
 }
 
@@ -277,7 +290,7 @@ function paint(node, level) {
 }
 
 function newsTab() {
-  if (!state.news) return [el("p", { textContent: "News could not be loaded." })];
+  if (!state.news) return [waitForNews(el("p", {}))];
   const kind = KINDS[state.kind];
   const onTopic = state.news.articles.filter((a) => a.topics.includes(state.kind));
   const rest = state.news.articles.filter((a) => !a.topics.includes(state.kind));
@@ -315,7 +328,7 @@ function hero(city, entry) {
   const title = el("h2", { textContent: city.name });
   title.style.setProperty("--longest", Math.max(...city.name.split(/[ -]/).map((word) => word.length))); // sets the type size
   const box = el("section", { className: "hero stale" },
-    button({ className: "back", onclick: () => selectCity(null) }, icon("arrow-left"), "All cities"), title,
+    button({ className: "back", onclick: () => selectCity(null) }, icon("arrow-left"), "All cities"), mineButton(city), title,
     el("p", { className: "place" }, el("span", { lang: language, dir: "auto", textContent: localName }), el("span", { textContent: city.state })));
   const reason = staleReason(entry);
   if (entry.values) {
@@ -337,6 +350,12 @@ function hero(city, entry) {
     box.append(el("p", { className: "unusual" }, icon("triangle-alert"), el("span", { textContent: `Unusual: ${flag}` })));
   }
   return box;
+}
+
+function mineButton(city) {
+  const isMine = state.myCity === city.id;
+  return button({ className: "back mine", disabled: isMine, onclick: () => { setMyCity(city.id); drawPanel(); } },
+    icon("house"), isMine ? "Your city" : "Set as my city");
 }
 
 // The other two readings. Each card also switches the view.
@@ -371,7 +390,8 @@ function lookAround(city) {
 function cityNews(city) {
   const box = el("section", {}, el("h3", { textContent: `Latest from ${city.name}` }));
   if (!state.news) {
-    box.append(el("p", { textContent: "News could not be loaded." }));
+    box.append(el("p"));
+    waitForNews(box, () => box.replaceWith(cityNews(city)));
     return box;
   }
   // First what matches the current view, then headlines that name the city. Newest first within each.
@@ -388,6 +408,26 @@ function cityNews(city) {
       `Show ${articles.length - state.headlines} more`));
   }
   box.append(newsNote());
+  return box;
+}
+
+// The headlines are a bigger file, so fetch it only when this box comes near the screen.
+function waitForNews(box, whenReady = drawPanel) {
+  const words = box.matches("p") ? box : box.querySelector("p");
+  words.textContent = "Loading news…";
+  const watcher = new IntersectionObserver(async ([sight]) => {
+    if (!sight.isIntersecting) return;
+    watcher.disconnect();
+    try {
+      state.news = await loadJson("data/news.json");
+      if (!state.news) throw new Error("no file");
+      if (box.isConnected) whenReady();
+      drawHealth();
+    } catch {
+      words.textContent = "News could not be loaded.";
+    }
+  }, { rootMargin: "200px" });
+  watcher.observe(box);
   return box;
 }
 
@@ -511,11 +551,12 @@ function selectCity(cityId) {
   if (state.is3d) set3d(false);
   else cityMap.goTo(cityId && cityById(cityId));
   saveAddress();
+  drawHealth();
   drawMap();
   drawPanel();
   document.getElementById("panel-area").scrollTop = 0;
   if (isPhone.matches) scrollTo({ top: 0, behavior: "smooth" });
-  goLiveAndDraw();
+  loadAround(true);
 }
 
 function selectKind(kindName) {
@@ -523,7 +564,53 @@ function selectKind(kindName) {
   state.level = null;
   saveAddress();
   draw();
-  goLiveAndDraw();
+  loadAround();
+}
+
+// ---------- the visitor's own city ----------
+
+function setMyCity(cityId) {
+  state.myCity = cityId;
+  try { localStorage.setItem("my-city", cityId); } catch { /* it still works, just without remembering */ }
+}
+
+function savedMyCity() {
+  try { return localStorage.getItem("my-city"); } catch { return null; }
+}
+
+function kmBetween(a, b) {
+  const rad = Math.PI / 180;
+  const x = (b.lon - a.lon) * rad * Math.cos((a.lat + b.lat) * rad / 2);
+  return 6371 * Math.hypot(x, (b.lat - a.lat) * rad);
+}
+
+// Asks the browser where we are. The exact place never leaves this device: we only use it to pick a city.
+function findMe() {
+  if (!navigator.geolocation) {
+    showCard("Your location", "This browser cannot share a location. Search for your city instead.");
+    return;
+  }
+  const finding = new Promise((resolve) => navigator.geolocation.getCurrentPosition(
+    ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
+    ({ code }) => resolve({ refused: code === 1 }), { maximumAge: 10 * 60 * 1000, timeout: 15000 }));
+  finding.then((here) => {
+    if (here.lat === undefined) {
+      showCard("Your location", `${here.refused ? "Your browser did not share it." : "It could not be found."} Search for your city, then choose “Set as my city”.`);
+      return;
+    }
+    const city = state.latest.cities.reduce((best, next) => (kmBetween(here, next) < kmBetween(here, best) ? next : best));
+    const km = Math.round(kmBetween(here, city));
+    if (km > FAR_AWAY) {
+      showCard("Your location", `You seem to be ${km.toLocaleString("en-IN")} km from the nearest city we cover. Search for one instead.`);
+      return;
+    }
+    setMyCity(city.id);
+    selectCity(city.id);
+    if (km > 25) {
+      showCard("Nearest city", `${city.name} is the closest city we cover, about ${km} km from you.`);
+      closeCardSoon();
+    }
+  });
 }
 
 // ---------- start ----------
@@ -546,70 +633,72 @@ function draw() {
 async function refresh() {
   state.problem = null;
   // Load separately, so one broken file does not hide the others.
-  const files = { latest: "data/latest.json", status: "data/status.json", news: "data/news.json", cameras: "cameras.json" };
+  const files = { latest: "data/latest.json", status: "data/status.json" };
+  if (!state.cameras.length) files.cameras = "cameras.json";
+  if (state.news) files.news = "data/news.json"; // only if this visitor has looked at news
   const results = await Promise.allSettled(Object.values(files).map(loadJson));
   Object.keys(files).forEach((name, i) => {
     if (results[i].status === "fulfilled" && results[i].value) state[name] = results[i].value;
     else if (name === "latest" || name === "status") state.problem = "The newest data could not be loaded.";
   });
+  if (state.latest) applyLoaded(state.latest.cities);
 }
 
-const isCopyOld = () => Boolean(state.latest) && Date.now() - new Date(state.latest.generated_at) >= LIVE_AFTER;
+// Like a game that loads the world around the player:
+// 1. the city the visitor opened loads first, with all three readings;
+// 2. then its neighbours on the map, for the chosen view only;
+// 3. the rest of India stays as our shared hourly copy, and costs no requests.
+async function loadAround(showLayer = false) {
+  if (!state.latest) return;
+  const city = state.cityId && cityById(state.cityId);
+  if (city && Object.keys(LIVE_SOURCES).some((name) => needsLoading(city, name))) {
+    state.live = "loading";
+    drawHealth();
+    const work = loadAndDraw(Object.keys(LIVE_SOURCES).map((name) => [name, [city]]));
+    await (showLayer ? whileLoading(`Getting live readings for ${city.name}`, work) : work);
+  }
+  const shown = Object.keys(LIVE_SOURCES).find((name) => LIVE_SOURCES[name].kinds.includes(state.kind));
+  await loadAndDraw([[shown, cityMap.nearby(state.latest.cities)]]);
+}
 
-// If our copy is old, let the visitor's browser fetch what is on the screen, and nothing else:
-// one city (2 requests), or all cities for the chosen view (124 requests).
-async function goLive() {
-  if (!isCopyOld()) {
-    state.live = null;
-    return;
-  }
-  const { latest, cityId, kind: shown } = state;
-  const cities = cityId ? [cityById(cityId)] : latest.cities;
-  const sources = Object.keys(LIVE_SOURCES).filter((name) => cityId || LIVE_SOURCES[name].kinds.includes(shown));
-  const results = await Promise.allSettled(sources.map((name) => fetchLive(name, cities)));
-  for (const { value } of results.filter((result) => result.status === "fulfilled")) {
-    for (const [kind, entries] of Object.entries(value)) {
-      for (const city of cities) {
-        const entry = entries[city.id];
-        // Never replace a reading with an older one.
-        if (entry && !(Date.parse(city[kind].source_time) > Date.parse(entry.source_time))) city[kind] = entry;
-      }
-    }
-  }
+async function loadAndDraw(requests) {
+  const results = await Promise.allSettled(requests.map(([name, cities]) => loadCities(name, cities)));
   const failed = results.find((result) => result.status === "rejected");
-  state.live = failed ? failed.reason.message : "done";
-}
-
-// Fetch in the background, then redraw if the visitor is still on the same view.
-async function goLiveAndDraw() {
-  if (!isCopyOld()) return;
-  const view = `${state.cityId}/${state.kind}`;
-  await goLive();
-  if (view === `${state.cityId}/${state.kind}` && !isTyping()) draw();
+  if (!failed && !results.some((result) => result.value)) return; // nothing was needed
+  state.live = failed ? failed.reason.message : null;
+  applyLoaded(state.latest.cities);
+  if (isTyping()) return;
+  const scrolled = document.getElementById("panel-area").scrollTop;
+  draw();
+  document.getElementById("panel-area").scrollTop = scrolled;
 }
 
 async function refreshAndDraw() {
   if (document.hidden) return; // nobody is looking
   await refresh();
-  await goLive();
   if (!isTyping()) draw();
+  loadAround();
 }
 
 // Do not redraw the panel under someone who is typing a search.
 const isTyping = () => Boolean(document.activeElement) && document.activeElement.id === "search";
 
 async function start() {
-  const mapStarted = cityMap.start(selectCity).catch((error) => {
+  let arriving = null;
+  const onArrive = () => { clearTimeout(arriving); arriving = setTimeout(loadAround, 400); }; // wait until the map rests
+  const mapStarted = cityMap.start(selectCity, onArrive).catch((error) => {
     // Everything except the map still works without WebGL.
     document.getElementById("map").replaceChildren(el("p", { className: "map-problem",
       textContent: `The map could not start (${error.message}). The city list still works.` }));
   });
   await refresh();
-  if (state.latest) readAddress();
-  // Show our copy at once, then swap in live readings if it is old.
-  if (isCopyOld()) state.live = "loading";
-  draw();
-  goLiveAndDraw();
+  if (state.latest) {
+    readAddress();
+    state.myCity = cityById(savedMyCity()) ? savedMyCity() : null;
+    if (!location.hash) state.cityId = state.myCity; // open where the visitor lives
+  }
+  draw(); // our shared copy at once, then live readings for this city
+  loadAround(true);
   await mapStarted;
   if (state.cityId) cityMap.goTo(cityById(state.cityId));
 }

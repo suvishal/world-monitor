@@ -10,6 +10,8 @@ const PALETTES = {
 };
 const INDIA = [[68, 7], [97, 35.8]];
 const INDIA_PADDING = { top: 16, left: 12, right: 12, bottom: 48 }; // keeps the south clear of the credits
+const NEARBY_ZOOM = 6.5;  // closer than this, the cities on screen load live readings
+const MOST_NEARBY = 12;   // cities per stop, so one look around stays cheap
 const FONT = ["Noto Sans Bold"];
 const TERRAIN = {
   type: "raster-dem", // an image whose colours store the height of the ground
@@ -22,7 +24,8 @@ const cityMap = {
   map: null, ready: false, theme: null, is3d: false,
   dots: { type: "FeatureCollection", features: [] }, selected: "",
 
-  async start(onPick) {
+  // onPick: a city was tapped. onArrive: the map stopped moving.
+  async start(onPick, onArrive) {
     const maplibre = await import("./vendor/maplibre/maplibre-gl.mjs");
     this.theme = document.documentElement.dataset.theme;
     const map = this.map = new maplibre.Map({
@@ -32,6 +35,8 @@ const cityMap = {
     map.addControl(new maplibre.NavigationControl({ visualizePitch: true }), "top-right");
     // Changing the basemap removes our layers, so this runs after every change.
     map.on("style.load", () => this.addLayers());
+
+    map.on("moveend", onArrive);
 
     const label = new maplibre.Popup({ closeButton: false, closeOnClick: false, offset: 14 });
     map.on("mousemove", "dots", ({ features }) => {
@@ -115,6 +120,15 @@ const cityMap = {
     }
     // Our own city names replace the basemap's until the view is close.
     if (/^label_(city|town|village|other)/.test(id)) map.setLayerZoomRange(id, 10, 24);
+  },
+
+  // The cities on screen, nearest to the middle first. None while the view is too wide.
+  nearby(cities) {
+    if (!this.map || this.map.isMoving() || this.map.getZoom() < NEARBY_ZOOM) return [];
+    const bounds = this.map.getBounds();
+    const middle = this.map.getCenter();
+    const distance = (city) => middle.distanceTo(middle.constructor.convert([city.lon, city.lat]));
+    return cities.filter((city) => bounds.contains([city.lon, city.lat])).sort((a, b) => distance(a) - distance(b)).slice(0, MOST_NEARBY);
   },
 
   // Ring one city while someone points at it elsewhere on the page.

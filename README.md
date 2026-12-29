@@ -25,7 +25,10 @@ flowchart LR
 2. The collector asks each API about each city, checks the answers and saves them as JSON.
 3. The same run reads the news files published since the last run and keeps headlines about our cities.
    Then it commits the JSON and publishes the `site/` folder.
-4. The browser loads the JSON and draws the map. There is no server or database.
+4. The browser draws India from that JSON, then loads live readings for the city you open and its neighbours.
+   There is no server or database.
+
+"Use my location" picks the nearest city on your device. Your exact location is never sent or saved.
 
 | Path | What it does |
 |---|---|
@@ -37,7 +40,8 @@ flowchart LR
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
 | `site/skyline.js` | One bar per city, north to south |
 | `site/local-names.js` | Each city's name in its own script |
-| `site/live.js` | The backup: gets live readings when our copy is over 2 hours old |
+| `site/live.js` | Loads live readings for the cities being looked at |
+| `site/loading.js`, `site/facts.js` | The see-through loading layer and its facts, each with a source |
 | `site/map.js` | The map, its dots and the 3D view |
 | `site/kinds.js` | Levels, colours and advice for air, heat and water |
 | `site/cameras.json` | Hand-checked list of live cameras |
@@ -63,8 +67,8 @@ flowchart LR
 | Retry only timeouts, network errors, invalid JSON and 5xx (3 attempts) | These are often temporary. A 4xx is not | A few seconds slower during trouble |
 | Stop asking a source after HTTP 429, or 5 failures in a row | The source is failing, not one city | Remaining cities wait for the next run |
 | Reading identity = city + kind + source time | Running twice cannot create duplicates | If the model revises an hour, we keep the first value |
-| The visitor's browser fetches live readings when ours are old | GitHub's schedule is unreliable, and a page should be current when someone opens it | The checks exist in Python and JavaScript, so a test compares them. It asks only for what is on the screen: 2 requests for a city, 124 for the home page, out of 600 a minute per connection |
-| Everyone reads one shared copy | One hourly fetch serves any number of visitors | Readings can be about an hour old |
+| The page loads live readings only for the city you open, then its neighbours on the map | Like a game that loads the world around the player: nobody pays for places they never look at. A city costs 2 requests, then 1 for each neighbour (12 at most). Anything under 30 minutes old is not asked for again | The checks exist in Python and JavaScript, so a test compares them. The PM2.5 jump check only runs on collected readings |
+| The rest of India comes from one shared hourly copy | It costs visitors no requests, however many there are | Those readings can be an hour old or more |
 | A Clock workflow that restarts itself | GitHub's schedule skipped most runs | Needs an environment with a wait timer, and stops itself if the timer is missing |
 | Freshness checked in the collector **and** the browser | If the collector dies, it cannot write "stale" itself | The 3-hour limit lives in two files |
 | Total outage fails the run *after* publishing | The map shows stale data and the run still turns red | None worth noting |

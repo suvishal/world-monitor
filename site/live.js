@@ -1,9 +1,10 @@
 "use strict";
-// The backup: gets readings straight from Open-Meteo when our shared copy is old.
-// Open-Meteo counts one request per city and limits each connection, so ask for as little as possible.
+// Loads live readings straight from Open-Meteo, only for the cities the visitor is looking at.
+// Open-Meteo counts one request per city, so we never ask for a city we already have.
 // The checks are the same as in collector/readings.py. tests/test_live.py compares the two.
 
-const KEEP_LIVE_FOR = 30 * 60 * 1000; // reuse an answer this long, so refreshing costs nothing
+const KEEP_LIVE_FOR = 30 * 60 * 1000;  // a reading collected more recently than this is not asked for again
+const ASK_AGAIN_AFTER = 2 * 60 * 1000; // wait this long after a failure
 
 const LIVE_SOURCES = {
   air_quality: {
@@ -72,32 +73,61 @@ function parseLive(kind, payload, now) {
   }
 }
 
-// These cities from one source, in a single request. Returns { kind: { cityId: entry } }.
+// These cities from one source, in a single request. Returns { cityId: { kind: entry } }.
 async function fetchLive(sourceName, cities) {
-  const key = `live-${sourceName}-${cities.length === 1 ? cities[0].id : "all"}`;
-  const saved = savedLive(key) || savedLive(`live-${sourceName}-all`);
-  if (saved) return saved;
   const source = LIVE_SOURCES[sourceName];
   const list = (field) => cities.map((city) => city[field]).join(",");
   const response = await fetch(
     `${source.url}?latitude=${list("lat")}&longitude=${list("lon")}&${source.askFor}&timeformat=unixtime`,
-    { signal: AbortSignal.timeout(20000) });
+    { signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error(response.status === 429 ? "Open-Meteo's free limit is used up on this connection" : `HTTP ${response.status}`);
   const answer = await response.json();
   const answers = Array.isArray(answer) ? answer : [answer]; // one city comes back without a list
   if (answers.length !== cities.length) throw new Error("the answer does not match our cities");
   const now = Date.now();
-  const kinds = Object.fromEntries(source.kinds.map((kind) => [kind, Object.fromEntries(
-    cities.map((city, i) => [city.id, parseLive(kind, answers[i], now)]).filter(([, entry]) => entry))]));
-  try { localStorage.setItem(key, JSON.stringify({ at: now, kinds })); } catch { /* it still works, just without saving */ }
-  return kinds;
+  return Object.fromEntries(cities.map((city, i) => [city.id, Object.fromEntries(
+    source.kinds.map((kind) => [kind, parseLive(kind, answers[i], now)]).filter(([, entry]) => entry))]));
 }
 
-function savedLive(key) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    return saved && Date.now() - saved.at < KEEP_LIVE_FOR ? saved.kinds : null;
-  } catch {
-    return null;
+// ---------- what this device already has ----------
+
+const loaded = readLoaded(); // { cityId: { kind: entry } }
+const asked = {};            // when we last asked, so a failing city is not asked again and again
+
+function readLoaded() {
+  try { return JSON.parse(localStorage.getItem("loaded")) || {}; } catch { return {}; }
+}
+
+// Put what this device has loaded into the shared copy, wherever it is newer.
+function applyLoaded(cities) {
+  for (const city of cities) {
+    for (const [kind, entry] of Object.entries(loaded[city.id] || {})) {
+      const shared = city[kind];
+      if (Date.parse(shared.collected_at) >= Date.parse(entry.collected_at)) continue;
+      if (shared.source_time === entry.source_time) { // the same reading: only note that it was checked again
+        Object.assign(shared, { collected_at: entry.collected_at, stale: false, stale_reason: null });
+      } else if (!(Date.parse(shared.source_time) > Date.parse(entry.source_time))) {
+        city[kind] = entry;
+      }
+    }
   }
+}
+
+function needsLoading(city, sourceName) {
+  const { collected_at: collectedAt } = city[LIVE_SOURCES[sourceName].kinds[0]];
+  const isRecent = Date.now() - Date.parse(collectedAt) < KEEP_LIVE_FOR;
+  const justAsked = Date.now() - (asked[`${city.id}/${sourceName}`] || 0) < ASK_AGAIN_AFTER;
+  return !isRecent && !justAsked;
+}
+
+// Load only the cities that need it. Returns true if anything new arrived.
+async function loadCities(sourceName, cities) {
+  const wanted = cities.filter((city) => needsLoading(city, sourceName));
+  if (!wanted.length) return false;
+  for (const city of wanted) asked[`${city.id}/${sourceName}`] = Date.now();
+  for (const [cityId, entries] of Object.entries(await fetchLive(sourceName, wanted))) {
+    loaded[cityId] = { ...loaded[cityId], ...entries };
+  }
+  try { localStorage.setItem("loaded", JSON.stringify(loaded)); } catch { /* it still works, just without saving */ }
+  return true;
 }
