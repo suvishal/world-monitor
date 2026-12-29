@@ -8,9 +8,10 @@ from collector.storage import CITIES_FILE
 CAMERAS = json.loads((CITIES_FILE.parent.parent / "site" / "cameras.json").read_text(encoding="utf-8"))
 
 
-def test_every_camera_belongs_to_a_known_city():
+def test_every_camera_belongs_to_a_known_city_or_names_its_area():
     city_ids = {city["id"] for city in json.loads(CITIES_FILE.read_text(encoding="utf-8"))}
-    assert {camera["city"] for camera in CAMERAS} <= city_ids
+    for camera in CAMERAS:
+        assert camera["city"] in city_ids if "city" in camera else camera["area"], camera
 
 
 def test_every_camera_has_a_valid_source():

@@ -55,6 +55,11 @@ jobs:
         timeout-minutes: 4
         continue-on-error: true   # missing headlines must never block the readings
 
+      - name: Collect signals
+        run: python -m collector.signals   # does nothing until a list is a week old
+        timeout-minutes: 6
+        continue-on-error: true
+
       - name: Save data to the repo
         run: |
           git config user.name "github-actions[bot]"
