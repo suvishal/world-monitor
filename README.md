@@ -36,6 +36,7 @@ flowchart LR
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
 | `site/skyline.js` | One bar per city, north to south |
 | `site/local-names.js` | Each city's name in its own script |
+| `site/live.js` | Gets live readings when someone opens the page and ours are over an hour old |
 | `site/map.js` | The map, its dots and the 3D view |
 | `site/kinds.js` | Levels, colours and advice for air, heat and water |
 | `site/cameras.json` | Hand-checked list of live cameras |
@@ -61,6 +62,7 @@ flowchart LR
 | Retry only timeouts, network errors, invalid JSON and 5xx (3 attempts) | These are often temporary. A 4xx is not | A few seconds slower during trouble |
 | Stop asking a source after HTTP 429, or 5 failures in a row | The source is failing, not one city | Remaining cities wait for the next run |
 | Reading identity = city + kind + source time | Running twice cannot create duplicates | If the model revises an hour, we keep the first value |
+| The visitor's browser fetches live readings when ours are old | GitHub's schedule is unreliable, and a page should be current when someone opens it | The checks exist in Python and JavaScript, so a test compares them. Each opening can use 248 of that connection's 10,000 free requests a day |
 | Freshness checked in the collector **and** the browser | If the collector dies, it cannot write "stale" itself | The 3-hour limit lives in two files |
 | Total outage fails the run *after* publishing | The map shows stale data and the run still turns red | None worth noting |
 
@@ -116,6 +118,7 @@ from the official order. Coordinates come from Open-Meteo's geocoding API.
 - Outside Europe, the air model has a grid of about 45 km and updates every 12 hours. It cannot show neighbourhood differences.
 - The AQI comes directly from Open-Meteo. It covers gases as well as particles, and may not match the PM values shown for the same hour.
 - GitHub can delay or drop scheduled runs, even with four tries an hour, so "hourly" is a target.
+- Live readings fill the page, not the 7-day charts or the PM2.5 jump check. Those use collected readings only.
 - Open-Meteo limits free use by IP address. GitHub's machines are shared, so other users could use up the limit.
 - The free API is for non-commercial use only: no ads or subscriptions.
 - History starts on the day the collector first ran. Past days are not backfilled.

@@ -2,6 +2,7 @@
 
 const HOUR = 3600 * 1000;
 const STALE_AFTER = 3 * HOUR;       // the same limit as the collector
+const LIVE_AFTER = HOUR;           // when our copy is older, ask Open-Meteo directly
 const REFRESH_EVERY = 10 * 60 * 1000;
 const HISTORY_DAYS = 7;
 const HEADLINES = 5;
@@ -13,6 +14,7 @@ const TABS = { cities: "Cities", news: "News", cameras: "Cameras" };
 const state = {
   kind: "air", cityId: null, tab: "cities", search: "", level: null, headlines: HEADLINES, is3d: false,
   latest: null, status: null, news: null, cameras: [], problem: null, drawnKind: null,
+  live: null, // null, "loading", "done" or the reason it failed
 };
 const panel = document.getElementById("panel");
 const switcher = document.querySelector(".switch");
@@ -118,7 +120,9 @@ function drawHealth() {
   if (status) {
     const anyStale = latest && latest.cities.some((c) =>
       Object.keys(KINDS).some((kind) => staleReason(c[kind])));
-    if (isLate(status.checked_at)) summary = ["bad", "Not updating"];
+    if (state.live === "loading") summary = ["unknown", "Getting live data…"];
+    else if (state.live === "done" && !anyStale) summary = ["good", "Live"];
+    else if (isLate(status.checked_at)) summary = ["bad", "Not updating"];
     else if (status.overall === "down") summary = ["bad", "Data sources down"];
     else if (anyStale || status.overall !== "ok") summary = ["warn", "Some data is stale"];
     else summary = ["good", "All data fresh"];
@@ -131,6 +135,8 @@ function drawHealth() {
         `${KINDS[kind].title}: ${source.succeeded} of ${total} cities updated. Last success: ${last}.` }));
     }
   }
+  if (state.live === "done") details.push(el("p", { textContent: "Our copy was old, so your browser got the newest readings straight from Open-Meteo." }));
+  else if (state.live && state.live !== "loading") details.push(el("p", { textContent: `Live readings could not be loaded: ${state.live}.` }));
   if (state.news) {
     const last = state.news.last_success_at ? formatTime(state.news.last_success_at) : "never";
     const problem = state.news.error ? ` Last try failed: ${state.news.error}.` : "";
@@ -176,7 +182,7 @@ function oldStage() {
     onPick: selectCity,
   });
   return el("section", { className: "stage" },
-    el("h2", { className: "lead" }, el("span", { textContent: `These readings are from ${age(newest)}. New ones have not arrived yet.` })),
+    el("h2", { className: "lead" }, el("span", { textContent: `These readings are from ${age(newest)}. ${state.live === "loading" ? "Getting live ones now…" : "New ones have not arrived yet."}` })),
     el("p", { className: "old-note", textContent: `Last reading: ${formatTime(newest)}. Do not treat it as current.` }), bars);
 }
 
@@ -543,12 +549,36 @@ async function refresh() {
   });
 }
 
-async function refreshAndDraw() {
-  await refresh();
-  // Do not redraw the panel under someone who is typing a search.
-  if (document.activeElement && document.activeElement.id === "search") return;
-  draw();
+// If our copy is old, let the visitor's browser fetch the newest readings itself.
+async function goLive() {
+  const { latest } = state;
+  if (!latest || Date.now() - new Date(latest.generated_at) < LIVE_AFTER) {
+    state.live = null;
+    return;
+  }
+  const results = await Promise.allSettled(Object.keys(LIVE_SOURCES).map((source) => fetchLive(source, latest.cities)));
+  for (const { value } of results.filter((result) => result.status === "fulfilled")) {
+    for (const [kind, entries] of Object.entries(value)) {
+      for (const city of latest.cities) {
+        const entry = entries[city.id];
+        // Never replace a reading with an older one.
+        if (entry && !(Date.parse(city[kind].source_time) > Date.parse(entry.source_time))) city[kind] = entry;
+      }
+    }
+  }
+  const failed = results.find((result) => result.status === "rejected");
+  state.live = failed ? failed.reason.message : "done";
 }
+
+async function refreshAndDraw() {
+  if (document.hidden) return; // nobody is looking
+  await refresh();
+  await goLive();
+  if (!isTyping()) draw();
+}
+
+// Do not redraw the panel under someone who is typing a search.
+const isTyping = () => Boolean(document.activeElement) && document.activeElement.id === "search";
 
 async function start() {
   const mapStarted = cityMap.start(selectCity).catch((error) => {
@@ -558,7 +588,10 @@ async function start() {
   });
   await refresh();
   if (state.latest) readAddress();
+  // Show our copy at once, then swap in live readings if it is old.
+  if (state.latest && Date.now() - new Date(state.latest.generated_at) >= LIVE_AFTER) state.live = "loading";
   draw();
+  goLive().then(() => { if (state.live && !isTyping()) draw(); });
   await mapStarted;
   if (state.cityId) cityMap.goTo(cityById(state.cityId));
 }
@@ -569,3 +602,5 @@ new MutationObserver(() => state.latest && drawMap()) // grey dots differ betwee
   .observe(document.documentElement, { attributeFilter: ["data-theme"] });
 start();
 setInterval(refreshAndDraw, REFRESH_EVERY);
+// Coming back to the tab counts as opening the page.
+document.addEventListener("visibilitychange", refreshAndDraw);
