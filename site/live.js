@@ -1,5 +1,6 @@
 "use strict";
-// Gets readings straight from Open-Meteo when a visitor opens the page and ours are old.
+// The backup: gets readings straight from Open-Meteo when our shared copy is old.
+// Open-Meteo counts one request per city and limits each connection, so ask for as little as possible.
 // The checks are the same as in collector/readings.py. tests/test_live.py compares the two.
 
 const KEEP_LIVE_FOR = 30 * 60 * 1000; // reuse an answer this long, so refreshing costs nothing
@@ -71,9 +72,10 @@ function parseLive(kind, payload, now) {
   }
 }
 
-// Every city from one source, in a single request. Returns { kind: { cityId: entry } }.
+// These cities from one source, in a single request. Returns { kind: { cityId: entry } }.
 async function fetchLive(sourceName, cities) {
-  const saved = savedLive(sourceName);
+  const key = `live-${sourceName}-${cities.length === 1 ? cities[0].id : "all"}`;
+  const saved = savedLive(key) || savedLive(`live-${sourceName}-all`);
   if (saved) return saved;
   const source = LIVE_SOURCES[sourceName];
   const list = (field) => cities.map((city) => city[field]).join(",");
@@ -81,18 +83,19 @@ async function fetchLive(sourceName, cities) {
     `${source.url}?latitude=${list("lat")}&longitude=${list("lon")}&${source.askFor}&timeformat=unixtime`,
     { signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error(response.status === 429 ? "Open-Meteo's free limit is used up on this connection" : `HTTP ${response.status}`);
-  const answers = await response.json();
-  if (!Array.isArray(answers) || answers.length !== cities.length) throw new Error("the answer does not match our cities");
+  const answer = await response.json();
+  const answers = Array.isArray(answer) ? answer : [answer]; // one city comes back without a list
+  if (answers.length !== cities.length) throw new Error("the answer does not match our cities");
   const now = Date.now();
   const kinds = Object.fromEntries(source.kinds.map((kind) => [kind, Object.fromEntries(
     cities.map((city, i) => [city.id, parseLive(kind, answers[i], now)]).filter(([, entry]) => entry))]));
-  try { localStorage.setItem(`live-${sourceName}`, JSON.stringify({ at: now, kinds })); } catch { /* it still works, just without saving */ }
+  try { localStorage.setItem(key, JSON.stringify({ at: now, kinds })); } catch { /* it still works, just without saving */ }
   return kinds;
 }
 
-function savedLive(sourceName) {
+function savedLive(key) {
   try {
-    const saved = JSON.parse(localStorage.getItem(`live-${sourceName}`));
+    const saved = JSON.parse(localStorage.getItem(key));
     return saved && Date.now() - saved.at < KEEP_LIVE_FOR ? saved.kinds : null;
   } catch {
     return null;

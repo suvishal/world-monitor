@@ -54,6 +54,15 @@ Open the health badge to see when news last updated, then the **Collect news** s
 - **A publisher is missing:** add its domain to `PUBLISHERS` in `collector/news.py`.
 - **Wrong city:** add a `news_as` list to that city in `collector/cities.json`, as Anand has.
 
+## F. The Clock stopped
+
+Actions > **Clock** should show one run waiting.
+
+- **Nothing is waiting:** press **Run workflow** once.
+- **It failed with "needs a wait timer":** Settings > Environments > `hourly-clock` > tick **Wait timer**, enter `52`,
+  save, then press **Run workflow** on Clock.
+- **To stop it:** disable the Clock workflow, then cancel the waiting run.
+
 ## Failure drill
 
 1. Actions → **Collect and publish** → **Run workflow** → set `simulate_failure` to `all`.

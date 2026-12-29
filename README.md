@@ -20,7 +20,8 @@ flowchart LR
   P --> B["Map in<br>your browser"]
 ```
 
-1. GitHub Actions tries to start the collector four times an hour. It skips if the readings are under 50 minutes old.
+1. The **Clock** workflow waits about an hour, starts the collector, then starts the next clock.
+   GitHub's schedule is the backup. The collector skips if the readings are under 50 minutes old.
 2. The collector asks each API about each city, checks the answers and saves them as JSON.
 3. The same run reads the news files published since the last run and keeps headlines about our cities.
    Then it commits the JSON and publishes the `site/` folder.
@@ -36,7 +37,7 @@ flowchart LR
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
 | `site/skyline.js` | One bar per city, north to south |
 | `site/local-names.js` | Each city's name in its own script |
-| `site/live.js` | Gets live readings when someone opens the page and ours are over an hour old |
+| `site/live.js` | The backup: gets live readings when our copy is over 2 hours old |
 | `site/map.js` | The map, its dots and the 3D view |
 | `site/kinds.js` | Levels, colours and advice for air, heat and water |
 | `site/cameras.json` | Hand-checked list of live cameras |
@@ -62,7 +63,9 @@ flowchart LR
 | Retry only timeouts, network errors, invalid JSON and 5xx (3 attempts) | These are often temporary. A 4xx is not | A few seconds slower during trouble |
 | Stop asking a source after HTTP 429, or 5 failures in a row | The source is failing, not one city | Remaining cities wait for the next run |
 | Reading identity = city + kind + source time | Running twice cannot create duplicates | If the model revises an hour, we keep the first value |
-| The visitor's browser fetches live readings when ours are old | GitHub's schedule is unreliable, and a page should be current when someone opens it | The checks exist in Python and JavaScript, so a test compares them. Each opening can use 248 of that connection's 10,000 free requests a day |
+| The visitor's browser fetches live readings when ours are old | GitHub's schedule is unreliable, and a page should be current when someone opens it | The checks exist in Python and JavaScript, so a test compares them. It asks only for what is on the screen: 2 requests for a city, 124 for the home page, out of 600 a minute per connection |
+| Everyone reads one shared copy | One hourly fetch serves any number of visitors | Readings can be about an hour old |
+| A Clock workflow that restarts itself | GitHub's schedule skipped most runs | Needs an environment with a wait timer, and stops itself if the timer is missing |
 | Freshness checked in the collector **and** the browser | If the collector dies, it cannot write "stale" itself | The 3-hour limit lives in two files |
 | Total outage fails the run *after* publishing | The map shows stale data and the run still turns red | None worth noting |
 

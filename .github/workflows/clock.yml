@@ -1,0 +1,54 @@
+name: Clock
+
+# GitHub's schedule often skips runs, so this keeps time instead. Each run waits about
+# an hour, starts a collection, then starts the next clock. The waiting is done by the
+# wait timer of the "hourly-clock" environment, so no machine sits idle meanwhile.
+# To stop it: Actions > Clock > "..." > Disable workflow, then cancel the waiting run.
+
+on:
+  workflow_dispatch:         # started by the previous clock, or by hand the first time
+  schedule:
+    - cron: "27 */2 * * *"   # starts it again if the chain ever breaks
+
+# One clock at a time.
+concurrency:
+  group: clock
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  note-time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      started: ${{ steps.now.outputs.started }}
+    steps:
+      - id: now
+        run: echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+  tick:
+    needs: note-time
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: hourly-clock
+    permissions:
+      actions: write         # to start workflows
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      STARTED: ${{ needs.note-time.outputs.started }}
+    steps:
+      # Without the wait timer this would restart itself nonstop, so check that it waited.
+      - name: Stop if the timer is missing
+        run: |
+          waited=$(( ($(date +%s) - STARTED) / 60 ))
+          echo "waited $waited minutes"
+          if [ "$waited" -lt 40 ]; then
+            echo "::error::The hourly-clock environment needs a wait timer of 52 minutes. See the README."
+            exit 1
+          fi
+      - name: Start the next clock
+        run: gh workflow run clock.yml --ref main
+      - name: Collect
+        run: gh workflow run collect.yml --ref main -f only_if_old=true

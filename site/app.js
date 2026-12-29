@@ -2,7 +2,7 @@
 
 const HOUR = 3600 * 1000;
 const STALE_AFTER = 3 * HOUR;       // the same limit as the collector
-const LIVE_AFTER = HOUR;           // when our copy is older, ask Open-Meteo directly
+const LIVE_AFTER = 2 * HOUR;       // our shared copy is hourly; older than this, ask Open-Meteo directly
 const REFRESH_EVERY = 10 * 60 * 1000;
 const HISTORY_DAYS = 7;
 const HEADLINES = 5;
@@ -120,8 +120,10 @@ function drawHealth() {
   if (status) {
     const anyStale = latest && latest.cities.some((c) =>
       Object.keys(KINDS).some((kind) => staleReason(c[kind])));
+    const shown = state.cityId ? [cityById(state.cityId)] : latest ? latest.cities : [];
+    const isShownFresh = shown.every((city) => !staleReason(city[state.kind]));
     if (state.live === "loading") summary = ["unknown", "Getting live data…"];
-    else if (state.live === "done" && !anyStale) summary = ["good", "Live"];
+    else if (state.live === "done" && isShownFresh) summary = ["good", "Live"];
     else if (isLate(status.checked_at)) summary = ["bad", "Not updating"];
     else if (status.overall === "down") summary = ["bad", "Data sources down"];
     else if (anyStale || status.overall !== "ok") summary = ["warn", "Some data is stale"];
@@ -135,7 +137,7 @@ function drawHealth() {
         `${KINDS[kind].title}: ${source.succeeded} of ${total} cities updated. Last success: ${last}.` }));
     }
   }
-  if (state.live === "done") details.push(el("p", { textContent: "Our copy was old, so your browser got the newest readings straight from Open-Meteo." }));
+  if (state.live === "done") details.push(el("p", { textContent: "Our copy was old, so your browser got the readings on this screen straight from Open-Meteo." }));
   else if (state.live && state.live !== "loading") details.push(el("p", { textContent: `Live readings could not be loaded: ${state.live}.` }));
   if (state.news) {
     const last = state.news.last_success_at ? formatTime(state.news.last_success_at) : "never";
@@ -166,13 +168,14 @@ function drawHome() {
   panel.replaceChildren(stage(), tabs, ...content);
 }
 
-// When every reading is old, say so, and still show the last ones, in grey.
+// When most readings are old, say so, and still show the last ones, in grey.
 function oldStage() {
   const kind = KINDS[state.kind];
   const known = state.latest.cities.filter((city) => city[state.kind].values);
   if (!known.length) return el("section", { className: "stage" }, el("p", { textContent: "No readings yet." }));
   const value = (city) => city[state.kind].values[kind.main];
-  const newest = Math.max(...known.map((city) => Date.parse(city[state.kind].source_time)));
+  const times = known.map((city) => Date.parse(city[state.kind].source_time)).sort((a, b) => a - b);
+  const typical = times[Math.floor(times.length / 2)];
   const highest = Math.max(1, ...known.map(value));
   const bars = skyline({
     animate: false,
@@ -182,8 +185,8 @@ function oldStage() {
     onPick: selectCity,
   });
   return el("section", { className: "stage" },
-    el("h2", { className: "lead" }, el("span", { textContent: `These readings are from ${age(newest)}. ${state.live === "loading" ? "Getting live ones now…" : "New ones have not arrived yet."}` })),
-    el("p", { className: "old-note", textContent: `Last reading: ${formatTime(newest)}. Do not treat it as current.` }), bars);
+    el("h2", { className: "lead" }, el("span", { textContent: `These readings are from ${age(typical)}. ${state.live === "loading" ? "Getting live ones now…" : "New ones have not arrived yet."}` })),
+    el("p", { className: "old-note", textContent: `Most are from ${formatTime(typical)}. Do not treat them as current.` }), bars);
 }
 
 // The top of the home page: one big number, the skyline, and the levels as filters.
@@ -191,7 +194,7 @@ function stage() {
   const kind = KINDS[state.kind];
   const value = (city) => city[state.kind].values[kind.main];
   const fresh = state.latest.cities.filter((city) => !staleReason(city[state.kind]));
-  if (!fresh.length) return oldStage();
+  if (fresh.length < state.latest.cities.length / 2) return oldStage(); // too few to speak for the country
 
   const bad = fresh.filter((city) => value(city) > kind.badFrom).length;
   const top = fresh.reduce((best, city) => (value(city) > value(best) ? city : best));
@@ -512,6 +515,7 @@ function selectCity(cityId) {
   drawPanel();
   document.getElementById("panel-area").scrollTop = 0;
   if (isPhone.matches) scrollTo({ top: 0, behavior: "smooth" });
+  goLiveAndDraw();
 }
 
 function selectKind(kindName) {
@@ -519,6 +523,7 @@ function selectKind(kindName) {
   state.level = null;
   saveAddress();
   draw();
+  goLiveAndDraw();
 }
 
 // ---------- start ----------
@@ -549,17 +554,22 @@ async function refresh() {
   });
 }
 
-// If our copy is old, let the visitor's browser fetch the newest readings itself.
+const isCopyOld = () => Boolean(state.latest) && Date.now() - new Date(state.latest.generated_at) >= LIVE_AFTER;
+
+// If our copy is old, let the visitor's browser fetch what is on the screen, and nothing else:
+// one city (2 requests), or all cities for the chosen view (124 requests).
 async function goLive() {
-  const { latest } = state;
-  if (!latest || Date.now() - new Date(latest.generated_at) < LIVE_AFTER) {
+  if (!isCopyOld()) {
     state.live = null;
     return;
   }
-  const results = await Promise.allSettled(Object.keys(LIVE_SOURCES).map((source) => fetchLive(source, latest.cities)));
+  const { latest, cityId, kind: shown } = state;
+  const cities = cityId ? [cityById(cityId)] : latest.cities;
+  const sources = Object.keys(LIVE_SOURCES).filter((name) => cityId || LIVE_SOURCES[name].kinds.includes(shown));
+  const results = await Promise.allSettled(sources.map((name) => fetchLive(name, cities)));
   for (const { value } of results.filter((result) => result.status === "fulfilled")) {
     for (const [kind, entries] of Object.entries(value)) {
-      for (const city of latest.cities) {
+      for (const city of cities) {
         const entry = entries[city.id];
         // Never replace a reading with an older one.
         if (entry && !(Date.parse(city[kind].source_time) > Date.parse(entry.source_time))) city[kind] = entry;
@@ -568,6 +578,14 @@ async function goLive() {
   }
   const failed = results.find((result) => result.status === "rejected");
   state.live = failed ? failed.reason.message : "done";
+}
+
+// Fetch in the background, then redraw if the visitor is still on the same view.
+async function goLiveAndDraw() {
+  if (!isCopyOld()) return;
+  const view = `${state.cityId}/${state.kind}`;
+  await goLive();
+  if (view === `${state.cityId}/${state.kind}` && !isTyping()) draw();
 }
 
 async function refreshAndDraw() {
@@ -589,9 +607,9 @@ async function start() {
   await refresh();
   if (state.latest) readAddress();
   // Show our copy at once, then swap in live readings if it is old.
-  if (state.latest && Date.now() - new Date(state.latest.generated_at) >= LIVE_AFTER) state.live = "loading";
+  if (isCopyOld()) state.live = "loading";
   draw();
-  goLive().then(() => { if (state.live && !isTyping()) draw(); });
+  goLiveAndDraw();
   await mapStarted;
   if (state.cityId) cityMap.goTo(cityById(state.cityId));
 }

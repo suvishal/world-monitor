@@ -2,8 +2,8 @@ name: Collect and publish
 
 on:
   schedule:
-    # GitHub often starts scheduled runs late or not at all, so we give it four chances
-    # an hour. The collector skips a run when the readings are still fresh.
+    # The Clock workflow starts most runs. This is the backup, and GitHub often starts it
+    # late or not at all, so it gets four chances an hour. The collector skips a run when the readings are still fresh.
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:        # the manual "Run workflow" button
     inputs:
@@ -12,6 +12,10 @@ on:
         type: choice
         options: [none, air_quality, weather, all]
         default: none
+      only_if_old:
+        description: Skip if the readings are under 50 minutes old
+        type: boolean
+        default: false
   push:                     # publish straight away when the code changes
     branches: [main]
     paths: ["site/**", "collector/**", ".github/workflows/collect.yml"]
@@ -43,7 +47,7 @@ jobs:
       - name: Collect readings
         env:
           SIMULATE_FAILURE: ${{ inputs.simulate_failure || 'none' }}
-          ALWAYS_COLLECT: ${{ github.event_name == 'workflow_dispatch' && 'yes' || 'no' }}  # the button always collects
+          ALWAYS_COLLECT: ${{ github.event_name == 'workflow_dispatch' && !inputs.only_if_old && 'yes' || 'no' }}  # the button always collects
         run: python -m collector.main
 
       - name: Collect news
