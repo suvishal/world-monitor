@@ -23,7 +23,7 @@ const TERRAIN = {
 const MAST_HEIGHT = 45; // metres; real heights are mostly unknown, so every column is the same
 
 // The square root makes a circle's area, not its width, follow the count.
-const sizeByCount = (small, large) => ["interpolate", ["linear"], ["sqrt", ["get", "count"]], 0, small, 30, large];
+const sizeByCount = (small, large) => ["interpolate", ["linear"], ["sqrt", ["get", "count"]], 0, small, 60, large];
 
 const signalPoints = (points) => ({ type: "FeatureCollection", features: points.map(({ at, label, count }) => (
   { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { label, count } })) });
@@ -127,7 +127,7 @@ const cityMap = {
       id: "signal-cells", type: "circle", source: "signal-cells",
       paint: {
         "circle-color": SIGNALS.cells.color, "circle-pitch-alignment": "map", "circle-opacity": 0.55,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, sizeByCount(3, 12), 9, sizeByCount(10, 30), 14, sizeByCount(40, 120)],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, sizeByCount(2, 16), 9, sizeByCount(8, 44), 14, sizeByCount(40, 160)],
       },
     });
     for (const kind of ["masts", "wifi", "lora"]) {
