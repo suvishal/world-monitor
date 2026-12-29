@@ -60,6 +60,7 @@ async function loadJson(path) {
 }
 
 const cityById = (id) => state.latest.cities.find((city) => city.id === id);
+const ourCities = () => state.latest.cities.filter((city) => !city.isPlace); // without the places a visitor added
 const outsideLink = (href, ...children) =>
   el("a", { href, target: "_blank", rel: "noopener noreferrer" }, ...children);
 const button = (properties, ...children) => el("button", { type: "button", ...properties }, ...children);
@@ -119,7 +120,7 @@ function drawHealth() {
   let summary = ["unknown", "Status unknown"];
   const details = [];
   if (status) {
-    const anyStale = latest && latest.cities.some((c) =>
+    const anyStale = latest && ourCities().some((c) =>
       Object.keys(KINDS).some((kind) => staleReason(c[kind])));
     const entry = latest && state.cityId && cityById(state.cityId)[state.kind];
     if (state.live === "loading") summary = ["unknown", "Loading…"];
@@ -173,7 +174,7 @@ function myPlace() {
   const city = state.myCity && cityById(state.myCity);
   const find = button({ onclick: findMe }, icon("locate"), city ? "Find me again" : "Use my location");
   if (!city) {
-    return el("section", { className: "my-place" }, find, el("p", { textContent: "Start with your own city, or search below." }));
+    return el("section", { className: "my-place" }, find, el("p", { textContent: "Or search below for any town or village." }));
   }
   const entry = city[state.kind];
   const reading = entry.values ? KINDS[state.kind].show(entry.values[KINDS[state.kind].main]) : "–";
@@ -184,7 +185,7 @@ function myPlace() {
 // When most readings are old, say so, and still show the last ones, in grey.
 function oldStage() {
   const kind = KINDS[state.kind];
-  const known = state.latest.cities.filter((city) => city[state.kind].values);
+  const known = ourCities().filter((city) => city[state.kind].values);
   if (!known.length) return el("section", { className: "stage" }, el("p", { textContent: "No readings yet." }));
   const value = (city) => city[state.kind].values[kind.main];
   const times = known.map((city) => Date.parse(city[state.kind].source_time)).sort((a, b) => a - b);
@@ -206,8 +207,8 @@ function oldStage() {
 function stage() {
   const kind = KINDS[state.kind];
   const value = (city) => city[state.kind].values[kind.main];
-  const fresh = state.latest.cities.filter((city) => !staleReason(city[state.kind]));
-  if (fresh.length < state.latest.cities.length / 2) return oldStage(); // too few to speak for the country
+  const fresh = ourCities().filter((city) => !staleReason(city[state.kind]));
+  if (fresh.length < ourCities().length / 2) return oldStage(); // too few to speak for the country
 
   const bad = fresh.filter((city) => value(city) > kind.badFrom).length;
   const top = fresh.reduce((best, city) => (value(city) > value(best) ? city : best));
@@ -249,19 +250,63 @@ function stage() {
 }
 
 function citiesTab() {
-  const search = el("input", { type: "search", id: "search", value: state.search, placeholder: "Search a city or state" });
-  search.setAttribute("aria-label", "Search a city or state");
+  const search = el("input", { type: "search", id: "search", value: state.search, placeholder: "Any city, town or village" });
+  search.setAttribute("aria-label", "Search any city, town or village");
   const list = el("div", { className: "quilt" });
-  search.addEventListener("input", () => { state.search = search.value; fillList(list); });
+  const everywhere = el("div", { className: "everywhere" });
+  search.addEventListener("input", () => { state.search = search.value; fillList(list); offerSearch(everywhere); });
+  search.addEventListener("keydown", (event) => { if (event.key === "Enter") searchEverywhere(everywhere); });
   fillList(list);
-  return [el("label", { className: "search" }, icon("search"), search), list];
+  offerSearch(everywhere);
+  return [el("label", { className: "search" }, icon("search"), search), everywhere, list];
+}
+
+// Looking beyond our own cities takes a request, so it waits for a tap or the Enter key.
+function offerSearch(box) {
+  const name = state.search.trim();
+  box.hidden = name.length < 2;
+  if (state.found && state.found.name === name) showFound(box);
+  else box.replaceChildren(button({ onclick: () => searchEverywhere(box) }, icon("map-pin"), `Find “${name}” anywhere in India`));
+}
+
+async function searchEverywhere(box) {
+  const name = state.search.trim();
+  if (name.length < 2) return;
+  box.replaceChildren(el("p", { textContent: "Searching…" }));
+  try {
+    state.found = { name, places: await searchPlaces(name) };
+    if (state.search.trim() === name) showFound(box);
+  } catch (error) {
+    box.replaceChildren(el("p", { textContent: `The search did not work (${error.message}). Please try again.` }));
+  }
+}
+
+function showFound(box) {
+  const { name, places: found } = state.found;
+  if (!found.length) {
+    box.replaceChildren(el("p", { textContent: `No town or village called “${name}” was found. Try another spelling, or a bigger place nearby.` }));
+    return;
+  }
+  box.replaceChildren(el("h3", { textContent: "Anywhere in India" }), el("ul", {}, ...found.map((place) =>
+    el("li", {}, button({ onclick: () => openPlace(place) }, icon("map-pin"),
+      el("span", {}, place.name, el("small", { textContent: place.state })), icon("chevron-right"))))));
+}
+
+function openPlace(place) {
+  // If it is one of our own cities, open that: it has history and news too.
+  const ours = ourCities().find((city) => kmBetween(city, place) < 15 && [city.name, ...city.also].includes(place.name));
+  if (!ours) {
+    keepPlace(place);
+    addPlace(place, state.latest.cities);
+  }
+  selectCity((ours || place).id);
 }
 
 function fillList(list) {
   const kind = KINDS[state.kind];
   const wanted = state.search.trim().toLowerCase();
   const value = (city) => (city[state.kind].values ? city[state.kind].values[kind.main] : -Infinity);
-  const cities = state.latest.cities
+  const cities = ourCities()
     .filter((city) => [city.name, city.state, ...city.also].some((name) => name.toLowerCase().includes(wanted)))
     .filter((city) => state.level === null ||
       (!staleReason(city[state.kind]) && levelOf(state.kind, value(city)) === kind.levels[state.level]))
@@ -272,7 +317,7 @@ function fillList(list) {
   groups.push(["Stale or missing", null, cities.filter((city) => staleReason(city[state.kind]))]);
   const blocks = groups.filter(([, , members]) => members.length).map(([name, level, members]) =>
     el("section", {}, el("h3", { textContent: name }), el("ul", {}, ...members.map((city) => el("li", {}, tile(city, level))))));
-  list.replaceChildren(...(blocks.length ? blocks : [el("p", { className: "muted", textContent: "No city matches." })]));
+  list.replaceChildren(...(blocks.length ? blocks : [el("p", { className: "muted", textContent: "None of our cities match." })]));
 }
 
 function tile(city, level) {
@@ -316,9 +361,10 @@ function drawCity() {
   const entry = city[state.kind];
   const history = el("section", {}, el("h3", { textContent: "Last 7 days" }), el("p", { textContent: "Loading…" }));
   panel.replaceChildren(
-    hero(city, entry), glance(city), lookAround(city), cityNews(city), details(entry), history,
+    hero(city, entry), glance(city), weekAhead(city), lookAround(city),
+    ...(city.isPlace ? [details(entry)] : [cityNews(city), details(entry), history]), // we only collect history and news for our cities
     el("p", { className: "muted", textContent: kind.note }));
-  drawHistory(history, city.id, state.kind);
+  if (!city.isPlace) drawHistory(history, city.id, state.kind);
 }
 
 // The answer first: one number, what it means and what to do. The level colours the whole block.
@@ -329,7 +375,7 @@ function hero(city, entry) {
   title.style.setProperty("--longest", Math.max(...city.name.split(/[ -]/).map((word) => word.length))); // sets the type size
   const box = el("section", { className: "hero stale" },
     button({ className: "back", onclick: () => selectCity(null) }, icon("arrow-left"), "All cities"), mineButton(city), title,
-    el("p", { className: "place" }, el("span", { lang: language, dir: "auto", textContent: localName }), el("span", { textContent: city.state })));
+    el("p", { className: "place" }, localName ? el("span", { lang: language, dir: "auto", textContent: localName }) : "", el("span", { textContent: city.state })));
   const reason = staleReason(entry);
   if (entry.values) {
     const level = levelOf(state.kind, entry.values[kind.main]);
@@ -411,13 +457,21 @@ function cityNews(city) {
   return box;
 }
 
-// The headlines are a bigger file, so fetch it only when this box comes near the screen.
+// Do something only when this box comes near the screen.
+function whenNear(box, action) {
+  const watcher = new IntersectionObserver(([sight]) => {
+    if (!sight.isIntersecting) return;
+    watcher.disconnect();
+    action();
+  }, { rootMargin: "200px" });
+  watcher.observe(box);
+}
+
+// The headlines are a bigger file, so it waits until someone scrolls to them.
 function waitForNews(box, whenReady = drawPanel) {
   const words = box.matches("p") ? box : box.querySelector("p");
   words.textContent = "Loading news…";
-  const watcher = new IntersectionObserver(async ([sight]) => {
-    if (!sight.isIntersecting) return;
-    watcher.disconnect();
+  whenNear(box, async () => {
     try {
       state.news = await loadJson("data/news.json");
       if (!state.news) throw new Error("no file");
@@ -426,8 +480,7 @@ function waitForNews(box, whenReady = drawPanel) {
     } catch {
       words.textContent = "News could not be loaded.";
     }
-  }, { rootMargin: "200px" });
-  watcher.observe(box);
+  });
   return box;
 }
 
@@ -598,7 +651,7 @@ function findMe() {
       showCard("Your location", `${here.refused ? "Your browser did not share it." : "It could not be found."} Search for your city, then choose “Set as my city”.`);
       return;
     }
-    const city = state.latest.cities.reduce((best, next) => (kmBetween(here, next) < kmBetween(here, best) ? next : best));
+    const city = ourCities().reduce((best, next) => (kmBetween(here, next) < kmBetween(here, best) ? next : best));
     const km = Math.round(kmBetween(here, city));
     if (km > FAR_AWAY) {
       showCard("Your location", `You seem to be ${km.toLocaleString("en-IN")} km from the nearest city we cover. Search for one instead.`);
@@ -607,7 +660,7 @@ function findMe() {
     setMyCity(city.id);
     selectCity(city.id);
     if (km > 25) {
-      showCard("Nearest city", `${city.name} is the closest city we cover, about ${km} km from you.`);
+      showCard("Nearest city", `${city.name} is the closest city we cover, about ${km} km from you. For a closer forecast, search for your own town or village.`);
       closeCardSoon();
     }
   });
@@ -641,7 +694,9 @@ async function refresh() {
     if (results[i].status === "fulfilled" && results[i].value) state[name] = results[i].value;
     else if (name === "latest" || name === "status") state.problem = "The newest data could not be loaded.";
   });
-  if (state.latest) applyLoaded(state.latest.cities);
+  if (!state.latest) return;
+  for (const id of [state.cityId, state.myCity]) if (places[id]) addPlace(places[id], state.latest.cities);
+  applyLoaded(state.latest.cities);
 }
 
 // Like a game that loads the world around the player:
@@ -693,6 +748,14 @@ async function start() {
   });
   await refresh();
   if (state.latest) {
+    // The link, or this visitor's own city, may be a place that is not in our list.
+    for (const id of [location.hash.slice(1).split("/")[0], savedMyCity() || ""]) {
+      const place = await placeById(id).catch(() => null);
+      if (!place) continue;
+      keepPlace(place);
+      addPlace(place, state.latest.cities);
+    }
+    applyLoaded(state.latest.cities);
     readAddress();
     state.myCity = cityById(savedMyCity()) ? savedMyCity() : null;
     if (!location.hash) state.cityId = state.myCity; // open where the visitor lives

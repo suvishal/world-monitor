@@ -2,6 +2,7 @@
 
 A public map of estimated air quality, heat and rainfall for 124 Indian cities, refreshed about every hour,
 with local news for each city, a 3D view of every city and a few official live cameras.
+Search any town or village in India for its live readings and the week ahead, in plain words for everyday life or farming.
 
 **Live map:** https://suvishal.github.io/world-monitor/
 
@@ -42,6 +43,8 @@ flowchart LR
 | `site/local-names.js` | Each city's name in its own script |
 | `site/live.js` | Loads live readings for the cities being looked at |
 | `site/loading.js`, `site/facts.js` | The see-through loading layer and its facts, each with a source |
+| `site/week.js` | The week ahead: 7 days of rain, heat and air, for everyday life or farming |
+| `site/places.js` | Finds any town or village by name |
 | `site/map.js` | The map, its dots and the 3D view |
 | `site/kinds.js` | Levels, colours and advice for air, heat and water |
 | `site/cameras.json` | Hand-checked list of live cameras |
@@ -70,6 +73,9 @@ flowchart LR
 | The page loads live readings only for the city you open, then its neighbours on the map | Like a game that loads the world around the player: nobody pays for places they never look at. A city costs 2 requests, then 1 for each neighbour (12 at most). Anything under 30 minutes old is not asked for again | The checks exist in Python and JavaScript, so a test compares them. The PM2.5 jump check only runs on collected readings |
 | The rest of India comes from one shared hourly copy | It costs visitors no requests, however many there are | Those readings can be an hour old or more |
 | A Clock workflow that restarts itself | GitHub's schedule skipped most runs | Needs an environment with a wait timer, and stops itself if the timer is missing |
+| The week ahead is loaded only when its box comes near the screen | It costs 2 requests, and a device keeps it for an hour | A redraw in a new tab asks again |
+| Farming shows forecasts and known limits, not crop advice | Good advice depends on the crop, soil and stage. We link to the government's Kisan Call Centre instead | Farmers must still judge for themselves |
+| No spraying advice | Published wind limits range from 5 to 20 km/h, so we show the wind and point to the product label | One less answer on the page |
 | Freshness checked in the collector **and** the browser | If the collector dies, it cannot write "stale" itself | The 3-hour limit lives in two files |
 | Total outage fails the run *after* publishing | The map shows stale data and the run still turns red | None worth noting |
 
