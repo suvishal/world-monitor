@@ -59,7 +59,7 @@ const KINDS = {
     badFrom: 0.09,
     scale: "Rain today, mm",
     main: "rain_today",
-    show: (value) => String(Math.round(value)),
+    show: (value) => String(value < 1 ? value : Math.round(value)), // a drizzle of 0.1 mm must not read as 0
     fields: {
       rain_today: ["Rain today", " mm"], rain_past_7_days: ["Past 7 days", " mm"],
       rain_next_3_days: ["Next 3 days", " mm"], wettest_next_day: ["Wettest day ahead", " mm"],
