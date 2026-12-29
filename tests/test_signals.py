@@ -1,15 +1,19 @@
 """Signals: what we keep, what we leave out, and what happens when a source fails."""
-import gzip
-import io
 import json
-import urllib.request
+import math
 from datetime import timedelta
 
 import pytest
 
 from collector.readings import to_text
-from collector.signals import KEEP_FOR, collect, download_cells, find_cells, find_lora, find_masts, find_wifi, is_inside
+from collector.signals import KEEP_FOR, cell_square, collect, count_cells, find_cells, find_lora, find_masts, find_wifi, is_inside
 from collector.storage import ROOT
+
+def distance_km(a, b):
+    """Good enough for a few kilometres."""
+    east = (b["lon"] - a["lon"]) * math.cos(math.radians(a["lat"]))
+    return 111.32 * math.hypot(b["lat"] - a["lat"], east)
+
 
 INDIA = json.loads((ROOT / "collector" / "india.json").read_text())
 
@@ -42,23 +46,37 @@ def test_lora_is_rounded_counted_and_recent(now):
     assert find_lora(now, INDIA, lambda *_: gateways) == [[73.86, 18.52, 2]]
 
 
-def cell(radio, lon, lat):
-    return f"{radio},404,10,1,2,,{lon},{lat},1000,5,1,1700000000,1790000000,0"
+PUNE = {"name": "Pune", "lat": 18.52, "lon": 73.86}
 
 
-def test_cells_are_counted_in_squares_with_the_newest_generation():
-    files = {404: ["radio,mcc,net", cell("GSM", 77.201, 28.601), cell("LTE", 77.199, 28.599), cell("LTE", 90.4, 23.8)],
-             405: [cell("NR", 80.28, 13.08)]}
-    assert find_cells("key", INDIA, lambda _, code: files[code]) == [[77.2, 28.6, 2, 4], [80.28, 13.08, 1, 5]]
+def test_cells_are_counted_per_city_and_generation():
+    counts = {None: 40, "LTE": 25, "NR": 3}
+    assert find_cells("key", [PUNE], lambda key, city, radio: counts[radio]) == [[73.86, 18.52, "Pune", 40, 25, 3]]
 
 
-def test_a_cell_file_is_unpacked_and_a_refusal_never_shows_the_key(monkeypatch):
-    replies = [gzip.compress(b"LTE,404\n"), b'{"status":"error","message":"INVALID_TOKEN"}']
-    monkeypatch.setattr(urllib.request, "urlopen", lambda *_, **__: io.BytesIO(replies.pop(0)))
-    assert download_cells("my-key", 404).read() == "LTE,404\n"
+def test_the_cell_square_stays_within_the_allowed_size():
+    south, west, north, east = map(float, cell_square(PUNE).split(","))
+    corner = {"lat": south, "lon": west}
+    height = distance_km(corner, {"lat": north, "lon": west})
+    width = distance_km(corner, {"lat": south, "lon": east})
+    assert 1.9 < height < 2 and 1.9 < width < 2
+
+
+def test_a_refused_cell_count_is_an_error_without_the_key():
     with pytest.raises(ValueError) as problem:
-        download_cells("my-key", 404)
-    assert "refused" in str(problem.value) and "my-key" not in str(problem.value)
+        count_cells("my-key", PUNE, download=lambda _: {"error": "API Key not known", "code": 2})
+    assert "not known" in str(problem.value) and "my-key" not in str(problem.value)
+
+
+def test_a_cell_count_survives_one_dropped_connection():
+    replies = [OSError("reset"), {"count": 7}]
+
+    def flaky(_):
+        reply = replies.pop(0)
+        if isinstance(reply, OSError):
+            raise reply
+        return reply
+    assert count_cells("key", PUNE, download=flaky) == 7
 
 
 def test_a_cut_short_answer_is_an_error():

@@ -4,32 +4,31 @@ Four kinds, refreshed once a week because they change slowly:
   masts  mobile and other telecom masts, from OpenStreetMap
   wifi   public places that offer Wi-Fi, from OpenStreetMap
   lora   LoRaWAN gateways whose owners share their location, from Packet Broker
-  cells  mobile cells that volunteers' phones have seen, from OpenCelliD (needs a free key)
+  cells  how many mobile cells volunteers' phones have recorded at each city's centre, from OpenCelliD (needs a free key)
 
 We only list equipment and public places. We never scan, and never list home networks or devices.
 """
 
-import csv
-import gzip
-import io
 import json
+import math
 import os
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 from collector.readings import from_text, to_text
-from collector.storage import DATA_DIR, ROOT, read_json, write_json
+from collector.storage import CITIES_FILE, DATA_DIR, ROOT, read_json, write_json
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
 GATEWAYS = "https://mapper.packetbroker.net/api/v2/gateways"
-CELLS = "https://opencellid.org/ocid/downloads?token={}&type=mcc&file={}.csv.gz"
-INDIA_CODES = (404, 405)  # the country codes at the start of every Indian SIM's number
-GENERATIONS = {"GSM": 2, "CDMA": 2, "UMTS": 3, "LTE": 4, "NR": 5}
+CELL_COUNT = "https://opencellid.org/cell/getInAreaSize"  # 1,000 free questions a day; we ask 372 a week
 TIMEOUT_SECONDS = 100
 KEEP_FOR = timedelta(days=7)
-TRY_AGAIN_AFTER = timedelta(hours=12)  # after a failure; OpenCelliD allows each file twice a day
+TRY_AGAIN_AFTER = timedelta(hours=12)  # after a failure; more often could use up OpenCelliD's daily limit
 SEEN_WITHIN = timedelta(days=30)      # a gateway silent for longer is probably gone
+
+COUNT_AT = {"lora": 2, "cells": 3}   # where an entry holds a number of things
 
 ASK = '[out:json][timeout:90];area["ISO3166-1"="IN"][admin_level=2]->.india;({});out center tags qt;'
 MASTS = ('nwr["man_made"~"^(mast|tower)$"]["tower:type"="communication"](area.india);'
@@ -86,31 +85,35 @@ def find_lora(now, outline, download=download):
     return [[lon, lat, count] for (lon, lat), count in sorted(counts.items())]
 
 
-def download_cells(key, code):
-    """Return one country code's file as text. No message here may contain the key: it is part of the address."""
-    request = urllib.request.Request(CELLS.format(key, code), headers={"User-Agent": "world-monitor"})
-    with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-        content = response.read()
-    if not content.startswith(b"\x1f\x8b"):  # how every gzip file starts; a refusal is plain text
-        raise ValueError(f"OpenCelliD refused file {code}: wrong key, or downloaded twice today already")
-    return io.TextIOWrapper(gzip.open(io.BytesIO(content)), encoding="utf-8")
+def cell_square(city):
+    """The largest square OpenCelliD accepts, about 2 km wide, around the city's centre."""
+    up = 0.98 / 111.32  # km to degrees
+    across = up / math.cos(math.radians(city["lat"]))
+    lat, lon = city["lat"], city["lon"]
+    return f"{lat - up:.5f},{lon - across:.5f},{lat + up:.5f},{lon + across:.5f}"
 
 
-def find_cells(key, outline, download=download_cells):
-    """Count cells in squares of about 2 km. Positions are estimates, so exact dots would mislead.
+def count_cells(key, city, radio=None, download=download):
+    """Ask for one count. No message here may contain the key: it is part of the address."""
+    question = {"key": key, "BBOX": cell_square(city), "format": "json", **({"radio": radio} if radio else {})}
+    for attempt in (1, 2):
+        try:
+            answer = download(f"{CELL_COUNT}?{urllib.parse.urlencode(question)}")
+            break
+        except OSError:
+            if attempt == 2:
+                raise
+    if "count" not in answer:
+        raise ValueError(f"OpenCelliD said: {answer.get('error')}")
+    return int(answer["count"])
 
-    Each entry is [longitude, latitude, number of cells, newest generation seen].
-    """
-    squares = {}
-    for code in INDIA_CODES:
-        for row in csv.reader(download(key, code)):
-            if row[0] == "radio":  # a header, if there is one
-                continue
-            square = round(float(row[6]) * 50), round(float(row[7]) * 50)
-            count, newest = squares.get(square, (0, 0))
-            squares[square] = count + 1, max(newest, GENERATIONS.get(row[0], 0))
-    return [[x / 50, y / 50, count, newest] for (x, y), (count, newest) in sorted(squares.items())
-            if is_inside(x / 50, y / 50, outline)]
+
+def find_cells(key, cities, count=count_cells):
+    """Count the cells recorded at each city's centre: [longitude, latitude, city, all, 4G, 5G]."""
+    def ask(city):
+        return [city["lon"], city["lat"], city["name"], *(count(key, city, radio) for radio in (None, "LTE", "NR"))]
+    with ThreadPoolExecutor(4) as workers:
+        return list(workers.map(ask, cities))
 
 
 def is_inside(lon, lat, outline):
@@ -144,7 +147,7 @@ def collect(data_dir, now, finders):
             index[kind] = {"count": 0, "updated_at": None, **old, "tried_at": to_text(now), "error": str(problem)[:200]}
         else:
             write_json(data_dir / "signals" / f"{kind}.json", points)
-            index[kind] = {"count": sum(p[2] for p in points) if kind in ("lora", "cells") else len(points),
+            index[kind] = {"count": sum(p[COUNT_AT[kind]] for p in points) if kind in COUNT_AT else len(points),
                            "updated_at": to_text(now), "tried_at": to_text(now), "error": None}
         print(kind, index[kind])
     write_json(index_file, index)
@@ -157,7 +160,7 @@ def main():
     finders = {"masts": find_masts, "wifi": find_wifi, "lora": lambda: find_lora(now, outline)}
     key = os.environ.get("OPENCELLID_KEY", "").strip()
     if key:
-        finders["cells"] = lambda: find_cells(key, outline)
+        finders["cells"] = lambda: find_cells(key, read_json(CITIES_FILE, []))
     collect(DATA_DIR, now, finders)
 
 

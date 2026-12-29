@@ -22,6 +22,9 @@ const TERRAIN = {
 
 const MAST_HEIGHT = 45; // metres; real heights are mostly unknown, so every column is the same
 
+// The square root makes a circle's area, not its width, follow the count.
+const sizeByCount = (small, large) => ["interpolate", ["linear"], ["sqrt", ["get", "count"]], 0, small, 30, large];
+
 const signalPoints = (points) => ({ type: "FeatureCollection", features: points.map(({ at, label, count }) => (
   { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { label, count } })) });
 
@@ -64,6 +67,7 @@ const cityMap = {
       const nearFinger = [[x - 7, y - 7], [x + 7, y + 7]];
       const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["signal-lora", "signal-wifi", "signal-masts", "signal-cells"] });
       if (signal) {
+        label.remove(); // the city label that a mouse brings up
         new maplibre.Popup({ closeButton: false, offset: 10 }).setLngLat(signal.geometry.coordinates).setText(signal.properties.label).addTo(map);
       } else if (hit) onPick(hit.properties.id);
     });
@@ -122,9 +126,8 @@ const cityMap = {
     map.addLayer({
       id: "signal-cells", type: "circle", source: "signal-cells",
       paint: {
-        "circle-color": SIGNALS.cells.color, "circle-pitch-alignment": "map",
-        "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 7, 2, 17, 2048], // doubles with each zoom, so it always covers about 1 km
-        "circle-opacity": ["interpolate", ["linear"], ["get", "count"], 1, 0.15, 50, 0.6],
+        "circle-color": SIGNALS.cells.color, "circle-pitch-alignment": "map", "circle-opacity": 0.55,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, sizeByCount(3, 12), 9, sizeByCount(10, 30), 14, sizeByCount(40, 120)],
       },
     });
     for (const kind of ["masts", "wifi", "lora"]) {
@@ -168,8 +171,9 @@ const cityMap = {
     }
     // Fade the cities, so the signals stand out.
     const isBusy = Boolean(radar) || Object.values(lists).some((points) => points.length);
-    map.setPaintProperty("dots", "circle-opacity", isBusy ? 0.2 : 0.92);
-    map.setPaintProperty("dots", "circle-stroke-opacity", isBusy ? 0.3 : 1);
+    const faded = lists.cells.length ? 0 : 0.2; // cell circles sit exactly on the cities
+    map.setPaintProperty("dots", "circle-opacity", isBusy ? faded : 0.92);
+    map.setPaintProperty("dots", "circle-stroke-opacity", isBusy ? faded : 1);
     map.setPaintProperty("numbers", "text-opacity", isBusy ? 0 : 1);
   },
 

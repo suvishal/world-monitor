@@ -105,7 +105,7 @@ Google's own 3D tiles need a billing account, so the site links to Google Earth 
 |---|---|---|
 | Rain radar | [RainViewer](https://www.rainviewer.com/), loaded by the visitor's browser | Free for personal and educational use. Parts of India have no radar in it |
 | Telecom masts | OpenStreetMap | Only what volunteers mapped, far fewer than exist. A mast on the map says nothing about coverage |
-| Mobile cells | [OpenCelliD](https://opencellid.org/) | Needs a free key. Cells that volunteers' phones saw in the last 18 months, at estimated positions, so we count them in squares of about 2 km. One tower carries several cells. Not a coverage map |
+| Mobile cells | [OpenCelliD](https://opencellid.org/) | Needs a free key. How many cells volunteers' phones have recorded in the 2 km square at each city's centre, old ones included. One tower carries several cells. Not a coverage map |
 | Public Wi-Fi | OpenStreetMap | Named public places only. No homes, offices or holiday flats |
 | LoRa gateways | [Packet Broker](https://www.thethingsindustries.com/docs/concepts/packet-broker/api/) | Owners chose to share these. Seen in the last 30 days, rounded to about 1 km |
 
@@ -118,6 +118,9 @@ people's devices. Maps of household Wi-Fi exist, but they expose homes.
 **The OpenCelliD key** is the project's only secret. It is a repository secret named `OPENCELLID_KEY`, used only by the
 weekly collection. It never reaches the site, the data files or the logs. Without it, everything else works and the
 Mobile cells button stays hidden.
+
+OpenCelliD publishes no country file for India and rounds Indian positions, so we use only its official count of
+cells in an area. Copies of an older India file exist elsewhere. We do not use them.
 
 ## Stale and unusual readings
 
@@ -200,7 +203,7 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 ## Credits
 
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
-- Cell tower data from [OpenCellID](https://opencellid.org), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `cells.json`. Changes: cells are counted in squares of about 2 km.
+- Cell tower data from [OpenCellID](https://opencellid.org), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `cells.json`. Changes: counted per city centre.
 - Masts and public Wi-Fi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), so `masts.json` and `wifi.json` are under the [ODbL](https://opendatacommons.org/licenses/odbl/). LoRa gateways: Packet Broker. We found no licence stated for that data. Rain radar: RainViewer.
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Font: [Anek](https://github.com/EkType/Anek) by Ek Type, Mumbai (OFL). Icons: [Lucide](https://lucide.dev) (ISC).

@@ -10,7 +10,7 @@ const SIGNALS = {
   masts: { title: "Mobile and telecom masts", short: "Masts", icon: "radio-tower", color: "#c2409a", one: "mast", many: "masts",
     about: "Only those volunteers have mapped. India has far more." },
   cells: { title: "Mobile cells", short: "Cells", icon: "smartphone", color: "#c2409a", one: "cell", many: "cells",
-    about: "Cells that volunteers' phones noticed in the last 18 months. One tower carries several. Darker means more were seen, not a better signal." },
+    about: "Counted in the 2 km square at each city's centre. Volunteers' phones recorded them over the years, and one tower carries several. More does not mean a better signal." },
   wifi: { title: "Public Wi-Fi", short: "Wi-Fi", icon: "wifi", color: "#1f7ae0", one: "place", many: "places",
     about: "Cafes, stations, hotels and other public places that offer Wi-Fi. Some ask you to be a customer." },
   lora: { title: "LoRa gateways", short: "LoRa", icon: "router", color: "#b87400", one: "gateway", many: "gateways",
@@ -37,12 +37,13 @@ async function loadSignalIndex() {
   signals.index = signals.index || await loadJson("data/signals/index.json") || {};
 }
 
+const cellCount = ([, , , all, fourG, fiveG]) => `${all.toLocaleString("en-IN")} ${all === 1 ? "cell" : "cells"} recorded (4G ${fourG.toLocaleString("en-IN")}, 5G ${fiveG.toLocaleString("en-IN")})`;
+
 function signalLabel(kind, point) {
   if (kind === "wifi") return `${point[2]} (${point[3]}): public Wi-Fi`;
   if (kind === "lora") return `${point[2]} LoRa ${point[2] === 1 ? "gateway" : "gateways"}, within about 1 km`;
   if (kind === "cells") {
-    const newest = point[3] ? `, up to ${point[3]}G` : "";
-    return `${point[2]} mobile ${point[2] === 1 ? "cell" : "cells"} seen around here${newest}`;
+    return `${point[2]} centre: ${cellCount(point)}`;
   }
   return "Telecom mast";
 }
@@ -50,7 +51,7 @@ function signalLabel(kind, point) {
 function drawSignals() {
   const layers = {};
   for (const kind of POINT_SIGNALS) {
-    layers[kind] = signals.on.has(kind) ? signals.lists[kind].map((point) => ({ at: [point[0], point[1]], count: point[2], label: signalLabel(kind, point) })) : [];
+    layers[kind] = signals.on.has(kind) ? signals.lists[kind].map((point) => ({ at: [point[0], point[1]], count: point[3], label: signalLabel(kind, point) })) : [];
   }
   cityMap.showSignals(layers, signals.on.has("radar") ? signals.radar.tiles : null);
 
@@ -88,17 +89,21 @@ function signalCount(kind, city) {
   const { one, many } = SIGNALS[kind];
   const words = (count) => `${count.toLocaleString("en-IN")} ${count === 1 ? one : many}`;
   if (kind === "radar") return signals.on.has(kind) ? `Seen ${formatTime(signals.radar.time)}` : "Live picture, new every 10 minutes";
+  if (!city && kind === "cells") return `${signals.index.cells.count.toLocaleString("en-IN")} cells across our city centres`;
   if (!city) return signals.index && signals.index[kind] ? `${words(signals.index[kind].count)} on the map` : "";
-  if (!signals.lists[kind]) return "Tap to load"; // the cell list is large, so it waits for a tap
-  const list = signals.lists[kind];
+  const list = signals.lists[kind] || [];
+  if (kind === "cells") {
+    const here = list.find(([lon, lat]) => kmBetween(city, { lon, lat }) < 1);
+    return here ? `${cellCount(here)} in the central 2 km` : "Only counted in the main cities";
+  }
   const near = list.filter(([lon, lat]) => kmBetween(city, { lon, lat }) <= NEARBY_KM);
-  return `${words(kind === "lora" || kind === "cells" ? near.reduce((sum, point) => sum + point[2], 0) : near.length)} within ${NEARBY_KM} km`;
+  return `${words(kind === "lora" ? near.reduce((sum, point) => sum + point[2], 0) : near.length)} within ${NEARBY_KM} km`;
 }
 
 // OpenCelliD asks for this wording beside the map.
 const cellCredit = () => el("p", { className: "muted" }, "Cell tower data from ", outsideLink("https://opencellid.org", "OpenCellID"),
   ", licensed under ", outsideLink("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0"),
-  ". Changes: cells are counted in squares of about 2 km.");
+  ". Changes: counted per city centre.");
 
 function fillSignals(box, city) {
   // Mobile cells need a key on the collector's side, so they may be missing.
@@ -133,7 +138,8 @@ function signalsNearby(city) {
   const section = el("section", {}, el("h3", { textContent: "Signals nearby" }), box);
   whenNear(section, async () => {
     try {
-      await Promise.all([loadSignalIndex(), ...["masts", "wifi", "lora"].map(loadSignal)]);
+      await loadSignalIndex();
+      await Promise.all(POINT_SIGNALS.filter((kind) => signals.index[kind]?.count).map(loadSignal));
       fillSignals(box, city);
     } catch (error) {
       box.replaceChildren(el("li", {}, el("p", { textContent: `Signals could not be loaded (${error.message}).` })));

@@ -66,8 +66,8 @@ Actions > **Clock** should show one run waiting.
 ## G. Mobile cells are missing or old
 
 1. Open `site/data/signals/index.json` and read `cells`. No `cells` entry means the `OPENCELLID_KEY` secret is not set.
-2. An error saying the file was refused means the key is wrong, or the file was already downloaded twice today.
-   Check the key at opencellid.org, then update it under Settings > Secrets and variables > Actions.
+2. "API Key not known" or "401" means the key is wrong. "429" means today's 1,000 free requests are used up.
+   For a wrong key, check it at opencellid.org, then update it under Settings > Secrets and variables > Actions.
 3. The next try is 12 hours after a failure. The map keeps the last good list until then.
 
 ## Failure drill
