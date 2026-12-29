@@ -25,8 +25,8 @@ const MAST_HEIGHT = 45; // metres; real heights are mostly unknown, so every col
 // The square root makes a circle's area, not its width, follow the count.
 const sizeByCount = (small, large) => ["interpolate", ["linear"], ["sqrt", ["get", "count"]], 0, small, 60, large];
 
-const signalPoints = (points) => ({ type: "FeatureCollection", features: points.map(({ at, label, count }) => (
-  { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { label, count } })) });
+const signalPoints = (points) => ({ type: "FeatureCollection", features: points.map(({ at, label, count, name = "" }) => (
+  { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { label, count, name } })) });
 
 // A small square on the ground for each mast. The map raises it into a column.
 const mastColumns = (points) => ({ type: "FeatureCollection", features: points.map(({ at: [lon, lat] }) => {
@@ -39,6 +39,7 @@ const cityMap = {
   map: null, ready: false, theme: null, is3d: false,
   dots: { type: "FeatureCollection", features: [] }, selected: "",
   signals: { cells: [], masts: [], wifi: [], lora: [] }, radar: null, // what signals.js wants shown
+  moving: [], // trains, buses or flights, from travel.js
 
   // onPick: a city was tapped. onArrive: the map stopped moving.
   async start(onPick, onArrive) {
@@ -65,7 +66,7 @@ const cityMap = {
       const { x, y } = event.point;
       const [hit] = map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["dots"] });
       const nearFinger = [[x - 7, y - 7], [x + 7, y + 7]];
-      const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["signal-lora", "signal-wifi", "signal-masts", "signal-cells"] });
+      const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["moving", "signal-lora", "signal-wifi", "signal-masts", "signal-cells"] });
       if (signal) {
         label.remove(); // the city label that a mouse brings up
         new maplibre.Popup({ closeButton: false, offset: 10 }).setLngLat(signal.geometry.coordinates).setText(signal.properties.label).addTo(map);
@@ -148,6 +149,17 @@ const cityMap = {
       id: "mast-columns", type: "fill-extrusion", source: "mast-columns", minzoom: 13,
       paint: { "fill-extrusion-color": SIGNALS.masts.color, "fill-extrusion-height": MAST_HEIGHT, "fill-extrusion-opacity": 0.9 },
     });
+    map.addSource("moving", { type: "geojson", data: signalPoints(this.moving) });
+    map.addLayer({
+      id: "moving", type: "circle", source: "moving",
+      paint: { "circle-color": colors.ink, "circle-stroke-color": colors.paper, "circle-stroke-width": 2,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 12, 7, 15, 10] },
+    });
+    map.addLayer({
+      id: "moving-names", type: "symbol", source: "moving", minzoom: 6,
+      layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 12, "text-anchor": "left", "text-offset": [0.9, 0] },
+      paint: { "text-color": colors.ink, "text-halo-color": colors.paper, "text-halo-width": 2 },
+    });
     if (this.is3d) map.setTerrain({ source: "terrain" });
     this.ready = true;
     this.showSignals(this.signals, this.radar);
@@ -169,12 +181,37 @@ const cityMap = {
         attribution: '<a href="https://www.rainviewer.com/">RainViewer</a>' });
       map.addLayer({ id: "radar", type: "raster", source: "radar", paint: { "raster-opacity": 0.75 } }, "dots");
     }
-    // Fade the cities, so the signals stand out.
-    const isBusy = Boolean(radar) || Object.values(lists).some((points) => points.length);
+    this.fadeCities();
+  },
+
+  // Fade the cities while something else is on the map, so that it stands out.
+  fadeCities() {
+    const map = this.map;
+    const lists = this.signals;
+    const isBusy = Boolean(this.radar || this.moving.length) || Object.values(lists).some((points) => points.length);
     const faded = lists.cells.length ? 0 : 0.2; // cell circles sit exactly on the cities
     map.setPaintProperty("dots", "circle-opacity", isBusy ? faded : 0.92);
     map.setPaintProperty("dots", "circle-stroke-opacity", isBusy ? faded : 1);
     map.setPaintProperty("numbers", "text-opacity", isBusy ? 0 : 1);
+  },
+
+  // points: a list of { at, name, label }
+  showMoving(points) {
+    this.moving = points;
+    if (!this.ready) return; // addLayers will draw them
+    this.map.getSource("moving").setData(signalPoints(points));
+    this.fadeCities();
+  },
+
+  // Move so that these places are in view.
+  lookAt(places, zoom) {
+    if (!this.map || this.is3d) return;
+    if (places.length === 1) {
+      this.map.easeTo({ center: places[0], zoom: zoom || Math.max(this.map.getZoom(), 9) });
+      return;
+    }
+    const [lons, lats] = [0, 1].map((axis) => places.map((place) => place[axis]));
+    this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, maxZoom: 9 });
   },
 
   // One basemap layer in our colours.

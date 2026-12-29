@@ -70,6 +70,14 @@ Actions > **Clock** should show one run waiting.
    For a wrong key, check it at opencellid.org, then update it under Settings > Secrets and variables > Actions.
 3. The next try is 12 hours after a failure. The map keeps the last good list until then.
 
+## H. Trains, buses or flights do not load
+
+These come straight from the source to the visitor's browser. Our collector is not involved.
+
+1. The page shows the reason under the three buttons. "The free limit is used up" clears by itself, for flights within a day.
+2. Buses: open https://api.reclaim.city/transit/v1/systems. If it fails, the service is down, and we can only wait.
+3. Trains missing or wrong: the timetable is old. Run `python -m collector.trains` and commit the result.
+
 ## Failure drill
 
 1. Actions → **Collect and publish** → **Run workflow** → set `simulate_failure` to `all`.

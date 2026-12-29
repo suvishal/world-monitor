@@ -54,16 +54,22 @@ function drawSignals() {
     layers[kind] = signals.on.has(kind) ? signals.lists[kind].map((point) => ({ at: [point[0], point[1]], count: point[3], label: signalLabel(kind, point) })) : [];
   }
   cityMap.showSignals(layers, signals.on.has("radar") ? signals.radar.tiles : null);
+  drawKey();
+}
 
+// The black key on the map: the signals that are on, and any moving trains, buses or flights.
+function drawKey() {
   const key = document.getElementById("signal-key");
-  key.hidden = !signals.on.size;
-  key.replaceChildren(...[...signals.on].map((kind) => {
+  key.hidden = !signals.on.size && !travel.on;
+  const moving = travel.on ? el("span", {}, el("i", { className: "moving" }), travel.on === "trains" ? (travel.points.length ? "Train, by the timetable" : "Trains")
+    : `${travel.paused ? "Paused" : "Live"} ${travel.on}: ${travel.updated ? travel.points.length || "none" : "loading"}`) : "";
+  key.replaceChildren(moving, ...[...signals.on].map((kind) => {
     const swatch = el("i");
     swatch.style.background = SIGNALS[kind].color;
     if (kind === "cells") swatch.style.opacity = 0.5; // the same pink as masts, but faint, as on the map
     const when = kind === "radar" ? `, ${age(signals.radar.time)}` : "";
     return el("span", {}, swatch, `${SIGNALS[kind].short}${when}`);
-  }), button({ onclick: () => { signals.on.clear(); drawSignals(); drawPanel(); } }, icon("x"), "Hide"));
+  }), button({ onclick: () => { stopTravel(); signals.on.clear(); drawSignals(); drawPanel(); } }, icon("x"), "Hide"));
   // Lift the map's credits above the key, so both can be read.
   document.documentElement.style.setProperty("--key-height", `${key.offsetHeight}px`);
 }

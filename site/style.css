@@ -248,3 +248,25 @@ footer { display: grid; gap: .5rem; margin-top: 2.4rem; padding-top: 1rem; font-
 
 #map .maplibregl-ctrl-bottom-right { bottom: var(--key-height, 0); }
 .signals .muted { margin-top: .6rem; }
+
+.travel-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+.travel-kinds button { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 56px; font-weight: 600; background: var(--wash); }
+.travel-kinds button:hover { background: var(--line); }
+.travel-kinds button[aria-pressed="true"], .travel-ways button[aria-pressed="true"] { color: var(--surface); background: var(--ink); }
+.travel-ways { display: flex; gap: 3px; margin: .8rem 0; }
+.travel-ways button { min-height: 44px; padding: 0 1rem; font-weight: 600; background: var(--wash); }
+.travel-status { margin: .8rem 0; font-weight: 600; }
+.travel-rows li + li { border-top: 1px solid var(--line); }
+.travel-rows li > * { display: flex; gap: 1rem; width: 100%; padding: .7rem 0; text-align: left; line-height: 1.3; }
+.travel-rows button:hover { background: var(--wash); }
+.travel-rows b { flex: none; min-width: 3.4rem; font-variant-numeric: tabular-nums; }
+.travel-rows b.wide { min-width: 5.4rem; }
+.travel-rows span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.travel-rows small { display: block; margin-top: .15rem; font-weight: 400; }
+.travel .link { min-height: 44px; font-weight: 600; text-decoration: underline; }
+.travel-train { padding: 1rem; margin-bottom: .8rem; background: var(--wash); }
+.travel-train p { margin: .3rem 0 .5rem; }
+.travel-search { display: flex; gap: 3px; margin: .8rem 0; }
+.travel-search input, .travel select { min-width: 0; width: 100%; min-height: 48px; padding: 0 .9rem; font: inherit; color: var(--ink); background: var(--wash); border: 0; border-radius: 0; }
+.travel-search button { flex: none; min-height: 48px; padding: 0 1.2rem; font-weight: 600; color: var(--surface); background: var(--ink); }
+#signal-key i.moving { background: #111; border: 2px solid #fff; border-radius: 50%; }

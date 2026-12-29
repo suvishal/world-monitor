@@ -2,6 +2,7 @@
 
 A public map of estimated air quality, heat and rainfall for 124 Indian cities, refreshed about every hour,
 with local news for each city, a 3D view of every city and a few official live cameras,
+trains, buses and flights in and out of each place,
 and a map of radio signals: rain radar, telecom masts, public Wi-Fi and LoRa gateways.
 Search any town or village in India for its live readings and the week ahead, in plain words for everyday life or farming.
 
@@ -42,6 +43,8 @@ flowchart LR
 | `collector/signals.py` | Once a week, lists mapped masts, mobile cells, public Wi-Fi and LoRa gateways |
 | `collector/india.json` | A rough outline of India, to leave out gateways in other countries |
 | `site/signals.js` | The Signals tab and its map layers |
+| `collector/trains.py` | Run by hand: turns the all-India train timetable into small files |
+| `site/travel.js` | Trains, buses and flights: live positions, next departures |
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
 | `site/skyline.js` | One bar per city, north to south |
 | `site/local-names.js` | Each city's name in its own script |
@@ -98,6 +101,19 @@ Google's own 3D tiles need a billing account, so the site links to Google Earth 
 - We play it in YouTube's or Windy's own player, which needs no key. Windy opens live video in a new tab. Nothing is copied or recorded.
 - We looked at each Windy camera's picture before adding it, and left one out because it carries adverts.
 - Never an unsecured private camera, and never a repost of someone else's stream.
+
+## Trains, buses and flights
+
+Nothing loads until a visitor taps one of the three buttons on a city's page. Then the visitor's browser asks the
+source directly, again every 20 seconds, and pauses after 10 minutes or while the page is in the background.
+
+| | Source | Live? | What to know |
+|---|---|---|---|
+| Buses | [reclaim.city](https://api.reclaim.city/docs/), no key | Yes, where the operator's buses are tracked | Other cities show the timetable only, or nothing. Free to use with credit. The positions belong to the operators, so we show them and never store them |
+| Flights | [AvioADSB](https://avioadsb.org), no key, CC BY-NC 4.0 | Yes | Volunteers' receivers, so many flights are missing. 100 requests a day for each network. We judge "arriving" and "leaving" from height and climb. Private aircraft are left out |
+| Trains | A community copy of the railways' timetable, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS) | **No** | India's railways publish no open live positions. We show where the timetable puts a train and link to the official NTES site. The source states no licence |
+
+Update the train timetable with `python -m collector.trains`, then commit `site/data/trains`.
 
 ## Radio signals
 
@@ -203,6 +219,7 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 ## Credits
 
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
+- Live buses and bus times: the operators, via [reclaim.city](https://maps.reclaim.city/). Flights: [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0). Train timetable: P. Radha Krishna's community GTFS, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS).
 - Cell tower data from [OpenCellID](https://opencellid.org), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `cells.json`. Changes: counted per city centre.
 - Masts and public Wi-Fi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), so `masts.json` and `wifi.json` are under the [ODbL](https://opendatacommons.org/licenses/odbl/). LoRa gateways: Packet Broker. We found no licence stated for that data. Rain radar: RainViewer.
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).

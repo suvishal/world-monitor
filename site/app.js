@@ -156,7 +156,10 @@ function drawHealth() {
 function drawPanel() {
   document.body.classList.toggle("is-home", !state.cityId);
   if (state.cityId) drawCity();
-  else drawHome();
+  else {
+    stopTravel();
+    drawHome();
+  }
 }
 
 function drawHome() {
@@ -361,7 +364,7 @@ function drawCity() {
   const entry = city[state.kind];
   const history = el("section", {}, el("h3", { textContent: "Last 7 days" }), el("p", { textContent: "Loading…" }));
   panel.replaceChildren(
-    hero(city, entry), glance(city), weekAhead(city), lookAround(city), signalsNearby(city),
+    hero(city, entry), glance(city), weekAhead(city), travelSection(city), lookAround(city), signalsNearby(city),
     ...(city.isPlace ? [details(entry)] : [cityNews(city), details(entry), history]), // we only collect history and news for our cities
     el("p", { className: "muted", textContent: kind.note }));
   if (!city.isPlace) drawHistory(history, city.id, state.kind);
