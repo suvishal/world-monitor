@@ -117,7 +117,8 @@ function weekOf(place) {
     ask(`${LIVE_SOURCES.air_quality.url}?${where}&hourly=us_aqi`).catch(() => null), // the week is still useful without air
   ]).then(([weather, air]) => parseWeek(weather, air));
   weeks[place.id] = { at: Date.now(), days };
-  days.catch(() => { delete weeks[place.id]; }); // so that opening the place again tries again
+  // After a failure, wait a little before asking again.
+  days.catch(() => { weeks[place.id].at = Date.now() - KEEP_WEEK_FOR + ASK_AGAIN_AFTER; });
   return days;
 }
 
