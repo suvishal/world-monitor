@@ -49,9 +49,8 @@ def test_lora_is_rounded_counted_and_recent(now):
 PUNE = {"name": "Pune", "lat": 18.52, "lon": 73.86}
 
 
-def test_cells_are_counted_per_city_and_generation():
-    counts = {None: 40, "LTE": 25, "NR": 3}
-    assert find_cells("key", [PUNE], lambda key, city, radio: counts[radio]) == [[73.86, 18.52, "Pune", 40, 25, 3]]
+def test_cells_are_counted_per_city():
+    assert find_cells("key", [PUNE], lambda key, city: 40) == [[73.86, 18.52, "Pune", 40]]
 
 
 def test_the_cell_square_stays_within_the_allowed_size():

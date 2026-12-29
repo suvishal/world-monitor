@@ -22,7 +22,7 @@ from collector.storage import CITIES_FILE, DATA_DIR, ROOT, read_json, write_json
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
 GATEWAYS = "https://mapper.packetbroker.net/api/v2/gateways"
-CELL_COUNT = "https://opencellid.org/cell/getInAreaSize"  # 1,000 free questions a day; we ask 372 a week
+CELL_COUNT = "https://opencellid.org/cell/getInAreaSize"  # 1,000 free questions a day; we ask 124 a week
 TIMEOUT_SECONDS = 100
 KEEP_FOR = timedelta(days=7)
 TRY_AGAIN_AFTER = timedelta(hours=12)  # after a failure; more often could use up OpenCelliD's daily limit
@@ -93,9 +93,9 @@ def cell_square(city):
     return f"{lat - up:.5f},{lon - across:.5f},{lat + up:.5f},{lon + across:.5f}"
 
 
-def count_cells(key, city, radio=None, download=download):
+def count_cells(key, city, download=download):
     """Ask for one count. No message here may contain the key: it is part of the address."""
-    question = {"key": key, "BBOX": cell_square(city), "format": "json", **({"radio": radio} if radio else {})}
+    question = {"key": key, "BBOX": cell_square(city), "format": "json"}
     for attempt in (1, 2):
         try:
             answer = download(f"{CELL_COUNT}?{urllib.parse.urlencode(question)}")
@@ -109,9 +109,13 @@ def count_cells(key, city, radio=None, download=download):
 
 
 def find_cells(key, cities, count=count_cells):
-    """Count the cells recorded at each city's centre: [longitude, latitude, city, all, 4G, 5G]."""
+    """Count the cells recorded at each city's centre: [longitude, latitude, city, count].
+
+    We do not split them into 4G and 5G. OpenCelliD documents a "radio" filter for that, but on
+    29 December 2026 it was ignored: every city got the same number with and without it.
+    """
     def ask(city):
-        return [city["lon"], city["lat"], city["name"], *(count(key, city, radio) for radio in (None, "LTE", "NR"))]
+        return [city["lon"], city["lat"], city["name"], count(key, city)]
     with ThreadPoolExecutor(4) as workers:
         return list(workers.map(ask, cities))
 

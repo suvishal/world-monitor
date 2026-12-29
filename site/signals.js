@@ -37,7 +37,7 @@ async function loadSignalIndex() {
   signals.index = signals.index || await loadJson("data/signals/index.json") || {};
 }
 
-const cellCount = ([, , , all, fourG, fiveG]) => `${all.toLocaleString("en-IN")} ${all === 1 ? "cell" : "cells"} recorded (4G ${fourG.toLocaleString("en-IN")}, 5G ${fiveG.toLocaleString("en-IN")})`;
+const cellCount = ([, , , count]) => `${count.toLocaleString("en-IN")} ${count === 1 ? "cell" : "cells"} recorded`;
 
 function signalLabel(kind, point) {
   if (kind === "wifi") return `${point[2]} (${point[3]}): public Wi-Fi`;
