@@ -22,8 +22,8 @@ const TERRAIN = {
 
 const MAST_HEIGHT = 45; // metres; real heights are mostly unknown, so every column is the same
 
-const signalPoints = (points) => ({ type: "FeatureCollection", features: points.map(({ at, label }) => (
-  { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { label } })) });
+const signalPoints = (points) => ({ type: "FeatureCollection", features: points.map(({ at, label, count }) => (
+  { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { label, count } })) });
 
 // A small square on the ground for each mast. The map raises it into a column.
 const mastColumns = (points) => ({ type: "FeatureCollection", features: points.map(({ at: [lon, lat] }) => {
@@ -35,7 +35,7 @@ const mastColumns = (points) => ({ type: "FeatureCollection", features: points.m
 const cityMap = {
   map: null, ready: false, theme: null, is3d: false,
   dots: { type: "FeatureCollection", features: [] }, selected: "",
-  signals: { masts: [], wifi: [], lora: [] }, radar: null, // what signals.js wants shown
+  signals: { cells: [], masts: [], wifi: [], lora: [] }, radar: null, // what signals.js wants shown
 
   // onPick: a city was tapped. onArrive: the map stopped moving.
   async start(onPick, onArrive) {
@@ -62,7 +62,7 @@ const cityMap = {
       const { x, y } = event.point;
       const [hit] = map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["dots"] });
       const nearFinger = [[x - 7, y - 7], [x + 7, y + 7]];
-      const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["signal-lora", "signal-wifi", "signal-masts"] });
+      const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["signal-lora", "signal-wifi", "signal-masts", "signal-cells"] });
       if (signal) {
         new maplibre.Popup({ closeButton: false, offset: 10 }).setLngLat(signal.geometry.coordinates).setText(signal.properties.label).addTo(map);
       } else if (hit) onPick(hit.properties.id);
@@ -117,6 +117,16 @@ const cityMap = {
       },
       paint: { "text-color": colors.ink, "text-halo-color": colors.paper, "text-halo-width": 1.5 },
     });
+    map.addSource("signal-cells", { type: "geojson", attribution: '<a href="https://opencellid.org">OpenCellID</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>',
+      data: signalPoints(this.signals.cells) });
+    map.addLayer({
+      id: "signal-cells", type: "circle", source: "signal-cells",
+      paint: {
+        "circle-color": SIGNALS.cells.color, "circle-pitch-alignment": "map",
+        "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 7, 2, 17, 2048], // doubles with each zoom, so it always covers about 1 km
+        "circle-opacity": ["interpolate", ["linear"], ["get", "count"], 1, 0.15, 50, 0.6],
+      },
+    });
     for (const kind of ["masts", "wifi", "lora"]) {
       map.addSource(`signal-${kind}`, { type: "geojson", data: signalPoints(this.signals[kind]) });
       const isRing = kind === "lora"; // few and rounded, so a wide ring instead of an exact dot
@@ -148,6 +158,7 @@ const cityMap = {
     const map = this.map;
     for (const [kind, points] of Object.entries(lists)) map.getSource(`signal-${kind}`).setData(signalPoints(points));
     map.getSource("mast-columns").setData(mastColumns(lists.masts));
+    map.setLayoutProperty("signal-cells", "visibility", lists.cells.length ? "visible" : "none"); // hides its credit too
     if (map.getLayer("radar")) map.removeLayer("radar");
     if (map.getSource("radar")) map.removeSource("radar");
     if (radar) {

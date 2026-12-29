@@ -247,3 +247,4 @@ footer { display: grid; gap: .5rem; margin-top: 2.4rem; padding-top: 1rem; font-
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; animation: none !important; } }
 
 #map .maplibregl-ctrl-bottom-right { bottom: var(--key-height, 0); }
+.signals .muted { margin-top: .6rem; }

@@ -1,11 +1,14 @@
 """Signals: what we keep, what we leave out, and what happens when a source fails."""
+import gzip
+import io
 import json
+import urllib.request
 from datetime import timedelta
 
 import pytest
 
 from collector.readings import to_text
-from collector.signals import KEEP_FOR, collect, find_lora, find_masts, find_wifi, is_inside
+from collector.signals import KEEP_FOR, collect, download_cells, find_cells, find_lora, find_masts, find_wifi, is_inside
 from collector.storage import ROOT
 
 INDIA = json.loads((ROOT / "collector" / "india.json").read_text())
@@ -37,6 +40,25 @@ def test_lora_is_rounded_counted_and_recent(now):
         return {"location": {"latitude": lat, "longitude": lon}, "updatedAt": (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S.123456Z")}
     gateways = [gateway(18.52041, 73.85674, 1), gateway(18.5212, 73.8571, 2), gateway(18.6, 73.8, 90), gateway(23.8, 90.4, 1), {}]
     assert find_lora(now, INDIA, lambda *_: gateways) == [[73.86, 18.52, 2]]
+
+
+def cell(radio, lon, lat):
+    return f"{radio},404,10,1,2,,{lon},{lat},1000,5,1,1700000000,1790000000,0"
+
+
+def test_cells_are_counted_in_squares_with_the_newest_generation():
+    files = {404: ["radio,mcc,net", cell("GSM", 77.201, 28.601), cell("LTE", 77.199, 28.599), cell("LTE", 90.4, 23.8)],
+             405: [cell("NR", 80.28, 13.08)]}
+    assert find_cells("key", INDIA, lambda _, code: files[code]) == [[77.2, 28.6, 2, 4], [80.28, 13.08, 1, 5]]
+
+
+def test_a_cell_file_is_unpacked_and_a_refusal_never_shows_the_key(monkeypatch):
+    replies = [gzip.compress(b"LTE,404\n"), b'{"status":"error","message":"INVALID_TOKEN"}']
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_, **__: io.BytesIO(replies.pop(0)))
+    assert download_cells("my-key", 404).read() == "LTE,404\n"
+    with pytest.raises(ValueError) as problem:
+        download_cells("my-key", 404)
+    assert "refused" in str(problem.value) and "my-key" not in str(problem.value)
 
 
 def test_a_cut_short_answer_is_an_error():

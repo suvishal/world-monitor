@@ -56,6 +56,8 @@ jobs:
         continue-on-error: true   # missing headlines must never block the readings
 
       - name: Collect signals
+        env:
+          OPENCELLID_KEY: ${{ secrets.OPENCELLID_KEY }}   # optional; without it, mobile cells are skipped
         run: python -m collector.signals   # does nothing until a list is a week old
         timeout-minutes: 6
         continue-on-error: true

@@ -1,5 +1,5 @@
 "use strict";
-// Radio signals on the map: rain radar, telecom masts, public Wi-Fi and LoRa gateways.
+// Radio signals on the map: rain radar, telecom masts, mobile cells, public Wi-Fi and LoRa gateways.
 // The lists come from collector/signals.py. The radar picture comes live from RainViewer.
 
 const RADAR_INDEX = "https://api.rainviewer.com/public/weather-maps.json";
@@ -9,11 +9,15 @@ const SIGNALS = {
     about: "Radio pulses bouncing off rain, seen by weather radars. Blank means no rain was seen, or no radar covers that place." },
   masts: { title: "Mobile and telecom masts", short: "Masts", icon: "radio-tower", color: "#c2409a", one: "mast", many: "masts",
     about: "Only those volunteers have mapped. India has far more." },
+  cells: { title: "Mobile cells", short: "Cells", icon: "smartphone", color: "#c2409a", one: "cell", many: "cells",
+    about: "Cells that volunteers' phones noticed in the last 18 months. One tower carries several. Darker means more were seen, not a better signal." },
   wifi: { title: "Public Wi-Fi", short: "Wi-Fi", icon: "wifi", color: "#1f7ae0", one: "place", many: "places",
     about: "Cafes, stations, hotels and other public places that offer Wi-Fi. Some ask you to be a customer." },
   lora: { title: "LoRa gateways", short: "LoRa", icon: "router", color: "#b87400", one: "gateway", many: "gateways",
     about: "Long-range, low-power radio for sensors, such as water meters and farm probes. Active in the last 30 days, placed to about 1 km." },
 };
+
+const POINT_SIGNALS = ["cells", "masts", "wifi", "lora"]; // in drawing order, so masts sit on top of cells
 
 const signals = { on: new Set(), lists: {}, index: null, radar: null, problem: null };
 
@@ -36,13 +40,17 @@ async function loadSignalIndex() {
 function signalLabel(kind, point) {
   if (kind === "wifi") return `${point[2]} (${point[3]}): public Wi-Fi`;
   if (kind === "lora") return `${point[2]} LoRa ${point[2] === 1 ? "gateway" : "gateways"}, within about 1 km`;
+  if (kind === "cells") {
+    const newest = point[3] ? `, up to ${point[3]}G` : "";
+    return `${point[2]} mobile ${point[2] === 1 ? "cell" : "cells"} seen around here${newest}`;
+  }
   return "Telecom mast";
 }
 
 function drawSignals() {
   const layers = {};
-  for (const kind of ["masts", "wifi", "lora"]) {
-    layers[kind] = signals.on.has(kind) ? signals.lists[kind].map((point) => ({ at: [point[0], point[1]], label: signalLabel(kind, point) })) : [];
+  for (const kind of POINT_SIGNALS) {
+    layers[kind] = signals.on.has(kind) ? signals.lists[kind].map((point) => ({ at: [point[0], point[1]], count: point[2], label: signalLabel(kind, point) })) : [];
   }
   cityMap.showSignals(layers, signals.on.has("radar") ? signals.radar.tiles : null);
 
@@ -51,6 +59,7 @@ function drawSignals() {
   key.replaceChildren(...[...signals.on].map((kind) => {
     const swatch = el("i");
     swatch.style.background = SIGNALS[kind].color;
+    if (kind === "cells") swatch.style.opacity = 0.5; // the same pink as masts, but faint, as on the map
     const when = kind === "radar" ? `, ${age(signals.radar.time)}` : "";
     return el("span", {}, swatch, `${SIGNALS[kind].short}${when}`);
   }), button({ onclick: () => { signals.on.clear(); drawSignals(); drawPanel(); } }, icon("x"), "Hide"));
@@ -80,20 +89,28 @@ function signalCount(kind, city) {
   const words = (count) => `${count.toLocaleString("en-IN")} ${count === 1 ? one : many}`;
   if (kind === "radar") return signals.on.has(kind) ? `Seen ${formatTime(signals.radar.time)}` : "Live picture, new every 10 minutes";
   if (!city) return signals.index && signals.index[kind] ? `${words(signals.index[kind].count)} on the map` : "";
-  const list = signals.lists[kind] || [];
+  if (!signals.lists[kind]) return "Tap to load"; // the cell list is large, so it waits for a tap
+  const list = signals.lists[kind];
   const near = list.filter(([lon, lat]) => kmBetween(city, { lon, lat }) <= NEARBY_KM);
-  return `${words(kind === "lora" ? near.reduce((sum, point) => sum + point[2], 0) : near.length)} within ${NEARBY_KM} km`;
+  return `${words(kind === "lora" || kind === "cells" ? near.reduce((sum, point) => sum + point[2], 0) : near.length)} within ${NEARBY_KM} km`;
 }
 
+// OpenCelliD asks for this wording beside the map.
+const cellCredit = () => el("p", { className: "muted" }, "Cell tower data from ", outsideLink("https://opencellid.org", "OpenCellID"),
+  ", licensed under ", outsideLink("https://creativecommons.org/licenses/by-sa/4.0/", "CC BY-SA 4.0"),
+  ". Changes: cells are counted in squares of about 2 km.");
+
 function fillSignals(box, city) {
-  box.replaceChildren(...Object.entries(SIGNALS).map(([kind, { title, icon: picture, color, about }]) => {
+  // Mobile cells need a key on the collector's side, so they may be missing.
+  const available = Object.entries(SIGNALS).filter(([kind]) => kind !== "cells" || signals.index?.cells?.count);
+  box.replaceChildren(...available.map(([kind, { title, icon: picture, color, about }]) => {
     const node = button({ onclick: () => toggleSignal(kind, box, city) }, icon(picture),
       el("span", {}, title, el("small", { textContent: signalCount(kind, city) }), city ? "" : el("small", { textContent: about })),
       el("em", { textContent: signals.on.has(kind) ? "On" : "Off" }));
     node.setAttribute("aria-pressed", String(signals.on.has(kind)));
     node.style.setProperty("--signal", color);
     return el("li", {}, node);
-  }), signals.problem ? el("li", {}, el("p", { textContent: signals.problem })) : "");
+  }), available.some(([kind]) => kind === "cells") ? el("li", {}, cellCredit()) : "", signals.problem ? el("li", {}, el("p", { textContent: signals.problem })) : "");
 }
 
 // The Signals tab on the home page.
@@ -116,7 +133,7 @@ function signalsNearby(city) {
   const section = el("section", {}, el("h3", { textContent: "Signals nearby" }), box);
   whenNear(section, async () => {
     try {
-      await Promise.all(["masts", "wifi", "lora"].map(loadSignal));
+      await Promise.all([loadSignalIndex(), ...["masts", "wifi", "lora"].map(loadSignal)]);
       fillSignals(box, city);
     } catch (error) {
       box.replaceChildren(el("li", {}, el("p", { textContent: `Signals could not be loaded (${error.message}).` })));

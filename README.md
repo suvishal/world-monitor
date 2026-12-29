@@ -39,7 +39,7 @@ flowchart LR
 | `collector/news.py` | Finds headlines and matches them to cities |
 | `collector/storage.py` | JSON files and the duplicate check |
 | `collector/main.py` | Runs one collection and works out system health |
-| `collector/signals.py` | Once a week, lists mapped masts, public Wi-Fi and LoRa gateways |
+| `collector/signals.py` | Once a week, lists mapped masts, mobile cells, public Wi-Fi and LoRa gateways |
 | `collector/india.json` | A rough outline of India, to leave out gateways in other countries |
 | `site/signals.js` | The Signals tab and its map layers |
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
@@ -105,6 +105,7 @@ Google's own 3D tiles need a billing account, so the site links to Google Earth 
 |---|---|---|
 | Rain radar | [RainViewer](https://www.rainviewer.com/), loaded by the visitor's browser | Free for personal and educational use. Parts of India have no radar in it |
 | Telecom masts | OpenStreetMap | Only what volunteers mapped, far fewer than exist. A mast on the map says nothing about coverage |
+| Mobile cells | [OpenCelliD](https://opencellid.org/) | Needs a free key. Cells that volunteers' phones saw in the last 18 months, at estimated positions, so we count them in squares of about 2 km. One tower carries several cells. Not a coverage map |
 | Public Wi-Fi | OpenStreetMap | Named public places only. No homes, offices or holiday flats |
 | LoRa gateways | [Packet Broker](https://www.thethingsindustries.com/docs/concepts/packet-broker/api/) | Owners chose to share these. Seen in the last 30 days, rounded to about 1 km |
 
@@ -112,7 +113,11 @@ The lists load only when a visitor asks for them. If a weekly refresh fails, the
 written in `site/data/signals/index.json`.
 
 Left out on purpose: Bluetooth, UWB, Zigbee and private networks have no open map, and scanning for them would track
-people's devices. Maps of household Wi-Fi exist, but they expose homes. OpenCelliD has more mobile cells but needs a key.
+people's devices. Maps of household Wi-Fi exist, but they expose homes.
+
+**The OpenCelliD key** is the project's only secret. It is a repository secret named `OPENCELLID_KEY`, used only by the
+weekly collection. It never reaches the site, the data files or the logs. Without it, everything else works and the
+Mobile cells button stays hidden.
 
 ## Stale and unusual readings
 
@@ -195,6 +200,7 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 ## Credits
 
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
+- Cell tower data from [OpenCellID](https://opencellid.org), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `cells.json`. Changes: cells are counted in squares of about 2 km.
 - Masts and public Wi-Fi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), so `masts.json` and `wifi.json` are under the [ODbL](https://opendatacommons.org/licenses/odbl/). LoRa gateways: Packet Broker. We found no licence stated for that data. Rain radar: RainViewer.
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Font: [Anek](https://github.com/EkType/Anek) by Ek Type, Mumbai (OFL). Icons: [Lucide](https://lucide.dev) (ISC).
