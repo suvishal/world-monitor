@@ -1,7 +1,8 @@
 # World Monitor
 
 A public map of estimated air quality, heat and rainfall for 124 Indian cities, refreshed about every hour,
-with local news for each city, a 3D view of every city and a few official live cameras.
+with local news for each city, a 3D view of every city and a few official live cameras,
+and a map of radio signals: rain radar, telecom masts, public Wi-Fi and LoRa gateways.
 Search any town or village in India for its live readings and the week ahead, in plain words for everyday life or farming.
 
 **Live map:** https://suvishal.github.io/world-monitor/
@@ -38,6 +39,9 @@ flowchart LR
 | `collector/news.py` | Finds headlines and matches them to cities |
 | `collector/storage.py` | JSON files and the duplicate check |
 | `collector/main.py` | Runs one collection and works out system health |
+| `collector/signals.py` | Once a week, lists mapped masts, public Wi-Fi and LoRa gateways |
+| `collector/india.json` | A rough outline of India, to leave out gateways in other countries |
+| `site/signals.js` | The Signals tab and its map layers |
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
 | `site/skyline.js` | One bar per city, north to south |
 | `site/local-names.js` | Each city's name in its own script |
@@ -95,6 +99,21 @@ Google's own 3D tiles need a billing account, so the site links to Google Earth 
 - We looked at each Windy camera's picture before adding it, and left one out because it carries adverts.
 - Never an unsecured private camera, and never a repost of someone else's stream.
 
+## Radio signals
+
+| Signal | Source | What to know |
+|---|---|---|
+| Rain radar | [RainViewer](https://www.rainviewer.com/), loaded by the visitor's browser | Free for personal and educational use. Parts of India have no radar in it |
+| Telecom masts | OpenStreetMap | Only what volunteers mapped, far fewer than exist. A mast on the map says nothing about coverage |
+| Public Wi-Fi | OpenStreetMap | Named public places only. No homes, offices or holiday flats |
+| LoRa gateways | [Packet Broker](https://www.thethingsindustries.com/docs/concepts/packet-broker/api/) | Owners chose to share these. Seen in the last 30 days, rounded to about 1 km |
+
+The lists load only when a visitor asks for them. If a weekly refresh fails, the last list stays and the error is
+written in `site/data/signals/index.json`.
+
+Left out on purpose: Bluetooth, UWB, Zigbee and private networks have no open map, and scanning for them would track
+people's devices. Maps of household Wi-Fi exist, but they expose homes. OpenCelliD has more mobile cells but needs a key.
+
 ## Stale and unusual readings
 
 A reading is **stale** if the last attempt to refresh it failed, or if its source time is more than 3 hours old.
@@ -121,8 +140,8 @@ from the official order. Coordinates come from Open-Meteo's geocoding API.
 
 - **Water shows rainfall, not water level.** On 2026-12-28 the two official reservoir sources could not be
   used from GitHub's machines: India-WRIS timed out and the Central Water Commission site answered HTTP 401.
-- Only 7 of the 124 cities have a camera, and 8 of the 11 cameras show places of worship. We judged YouTube
-  owners from channel names, not by contacting them. Two cameras send pictures every few minutes, not video.
+- Only 8 of the 124 cities have a camera, two more cameras are elsewhere, and 8 of the 15 cameras show places of worship. We judged YouTube
+  owners from channel names, not by contacting them. Six cameras send recent pictures, not video.
 - The site cannot tell whether a camera is streaming right now. If it is offline, the player says so.
 - 3D buildings come from OpenStreetMap volunteers. Many are missing or have guessed heights.
 - Local city names: 97 of 124 match [GeoNames](https://www.geonames.org/). The other 27 have not been checked by a reader.
@@ -176,5 +195,6 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 ## Credits
 
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
+- Masts and public Wi-Fi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), so `masts.json` and `wifi.json` are under the [ODbL](https://opendatacommons.org/licenses/odbl/). LoRa gateways: Packet Broker. We found no licence stated for that data. Rain radar: RainViewer.
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Font: [Anek](https://github.com/EkType/Anek) by Ek Type, Mumbai (OFL). Icons: [Lucide](https://lucide.dev) (ISC).

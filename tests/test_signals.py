@@ -28,7 +28,7 @@ def test_wifi_keeps_only_named_public_places():
         return {"lat": 19.0, "lon": lon, "tags": tags}
     answer = {"elements": [
         place(72.1, amenity="fast_food", name="Cafe"), place(72.2, building="house", name="Our home"),
-        place(72.3, amenity="cafe"), place(72.4, amenity="library", name="Members", access="private")]}
+        place(72.3, amenity="cafe"), place(72.5, tourism="apartment", name="Flat"), place(72.6, office="company", name="Firm"), place(72.4, amenity="library", name="Members", access="private")]}
     assert find_wifi(lambda *_: answer) == [[72.1, 19.0, "Cafe", "fast food"]]
 
 

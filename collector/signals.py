@@ -28,7 +28,8 @@ MASTS = ('nwr["man_made"~"^(mast|tower)$"]["tower:type"="communication"](area.in
          'nwr["man_made"="communications_tower"](area.india);'
          'nwr["communication:mobile_phone"="yes"](area.india);')
 WIFI = 'nwr["internet_access"="wlan"](area.india);'
-PUBLIC_TAGS = ("amenity", "tourism", "shop", "railway", "aeroway", "public_transport", "leisure", "office", "healthcare")
+PUBLIC_TAGS = ("amenity", "tourism", "shop", "railway", "aeroway", "public_transport", "leisure", "healthcare")
+NOT_PUBLIC = {"apartment"}  # could be someone's home
 
 
 def download(url, form=None):
@@ -57,8 +58,8 @@ def find_wifi(download=download):
     found = {}
     for lon, lat, tags in positions(download(OVERPASS, {"data": ASK.format(WIFI)})):
         kind = next((tags[tag] for tag in PUBLIC_TAGS if tag in tags), None)
-        if kind and tags.get("name") and tags.get("access") != "private":
-            found[lon, lat] = [lon, lat, tags.get("name:en") or tags["name"], kind.replace("_", " ")]
+        if kind and kind not in NOT_PUBLIC and tags.get("name") and tags.get("access") != "private":
+            found[lon, lat] = [lon, lat, tags.get("name:en") or tags["name"], "place" if kind in ("fixme", "yes") else kind.replace("_", " ")]
     return [found[key] for key in sorted(found)]
 
 

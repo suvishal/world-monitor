@@ -20,9 +20,22 @@ const TERRAIN = {
   attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain: Tilezen Joerd</a>',
 };
 
+const MAST_HEIGHT = 45; // metres; real heights are mostly unknown, so every column is the same
+
+const signalPoints = (points) => ({ type: "FeatureCollection", features: points.map(({ at, label }) => (
+  { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { label } })) });
+
+// A small square on the ground for each mast. The map raises it into a column.
+const mastColumns = (points) => ({ type: "FeatureCollection", features: points.map(({ at: [lon, lat] }) => {
+  const half = 0.00006; // about 7 m
+  const corners = [[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]];
+  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [corners.map(([x, y]) => [lon + x, lat + y])] } };
+}) });
+
 const cityMap = {
   map: null, ready: false, theme: null, is3d: false,
   dots: { type: "FeatureCollection", features: [] }, selected: "",
+  signals: { masts: [], wifi: [], lora: [] }, radar: null, // what signals.js wants shown
 
   // onPick: a city was tapped. onArrive: the map stopped moving.
   async start(onPick, onArrive) {
@@ -48,7 +61,11 @@ const cityMap = {
       // Look a little around the finger, because the dots are smaller than one.
       const { x, y } = event.point;
       const [hit] = map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["dots"] });
-      if (hit) onPick(hit.properties.id);
+      const nearFinger = [[x - 7, y - 7], [x + 7, y + 7]];
+      const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["signal-lora", "signal-wifi", "signal-masts"] });
+      if (signal) {
+        new maplibre.Popup({ closeButton: false, offset: 10 }).setLngLat(signal.geometry.coordinates).setText(signal.properties.label).addTo(map);
+      } else if (hit) onPick(hit.properties.id);
     });
   },
 
@@ -100,8 +117,49 @@ const cityMap = {
       },
       paint: { "text-color": colors.ink, "text-halo-color": colors.paper, "text-halo-width": 1.5 },
     });
+    for (const kind of ["masts", "wifi", "lora"]) {
+      map.addSource(`signal-${kind}`, { type: "geojson", data: signalPoints(this.signals[kind]) });
+      const isRing = kind === "lora"; // few and rounded, so a wide ring instead of an exact dot
+      map.addLayer({
+        id: `signal-${kind}`, type: "circle", source: `signal-${kind}`,
+        paint: {
+          "circle-color": isRing ? "transparent" : SIGNALS[kind].color,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, isRing ? 6 : 1.8, 10, isRing ? 14 : 5, 14, isRing ? 30 : 8],
+          "circle-stroke-color": isRing ? SIGNALS[kind].color : colors.paper,
+          "circle-stroke-width": isRing ? 3 : ["interpolate", ["linear"], ["zoom"], 6, 0, 9, 1.5],
+        },
+      });
+    }
+    map.addSource("mast-columns", { type: "geojson", data: mastColumns(this.signals.masts) });
+    map.addLayer({
+      id: "mast-columns", type: "fill-extrusion", source: "mast-columns", minzoom: 13,
+      paint: { "fill-extrusion-color": SIGNALS.masts.color, "fill-extrusion-height": MAST_HEIGHT, "fill-extrusion-opacity": 0.9 },
+    });
     if (this.is3d) map.setTerrain({ source: "terrain" });
     this.ready = true;
+    this.showSignals(this.signals, this.radar);
+  },
+
+  // lists: { masts, wifi, lora }, each a list of { at, label }. radar: a tile address, or null.
+  showSignals(lists, radar) {
+    this.signals = lists;
+    this.radar = radar;
+    if (!this.ready) return; // addLayers will draw them
+    const map = this.map;
+    for (const [kind, points] of Object.entries(lists)) map.getSource(`signal-${kind}`).setData(signalPoints(points));
+    map.getSource("mast-columns").setData(mastColumns(lists.masts));
+    if (map.getLayer("radar")) map.removeLayer("radar");
+    if (map.getSource("radar")) map.removeSource("radar");
+    if (radar) {
+      map.addSource("radar", { type: "raster", tiles: [radar], tileSize: 256, maxzoom: 7, // RainViewer has nothing closer
+        attribution: '<a href="https://www.rainviewer.com/">RainViewer</a>' });
+      map.addLayer({ id: "radar", type: "raster", source: "radar", paint: { "raster-opacity": 0.75 } }, "dots");
+    }
+    // Fade the cities, so the signals stand out.
+    const isBusy = Boolean(radar) || Object.values(lists).some((points) => points.length);
+    map.setPaintProperty("dots", "circle-opacity", isBusy ? 0.2 : 0.92);
+    map.setPaintProperty("dots", "circle-stroke-opacity", isBusy ? 0.3 : 1);
+    map.setPaintProperty("numbers", "text-opacity", isBusy ? 0 : 1);
   },
 
   // One basemap layer in our colours.

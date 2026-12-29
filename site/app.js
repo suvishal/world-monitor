@@ -9,7 +9,7 @@ const HEADLINES = 5;
 const GREY = { light: ["#cfcfcf", "#111111"], dark: ["#5a5a5a", "#ffffff"] };
 
 const COLORS = ["var(--series-1)", "var(--series-2)"];
-const TABS = { cities: "Cities", news: "News", cameras: "Cameras" };
+const TABS = { cities: "Cities", news: "News", cameras: "Cameras", signals: "Signals" };
 
 const state = {
   kind: "air", cityId: null, tab: "cities", search: "", level: null, headlines: HEADLINES, is3d: false,
@@ -165,7 +165,7 @@ function drawHome() {
     node.setAttribute("aria-pressed", String(tab === state.tab));
     return node;
   }));
-  const content = { cities: citiesTab, news: newsTab, cameras: camerasTab }[state.tab]();
+  const content = { cities: citiesTab, news: newsTab, cameras: camerasTab, signals: signalsTab }[state.tab]();
   panel.replaceChildren(myPlace(), stage(), tabs, ...content);
 }
 
@@ -350,7 +350,7 @@ function camerasTab() {
     el("p", { className: "muted", textContent: "Only cameras that owners publish on purpose." }),
     el("ul", { className: "cameras" }, ...state.cameras.map((camera) => el("li", {},
       button({ onclick: () => openCamera(camera) }, icon("video"),
-        el("span", {}, camera.place, el("small", { textContent: `${cityById(camera.city).name}${camera.live === false ? " · recent pictures" : ""}` })), icon("chevron-right")))))];
+        el("span", {}, camera.place, el("small", { textContent: `${camera.city ? cityById(camera.city).name : camera.area}${camera.live === false ? " · recent pictures" : ""}` })), icon("chevron-right")))))];
 }
 
 // ---------- panel: one city ----------
@@ -361,7 +361,7 @@ function drawCity() {
   const entry = city[state.kind];
   const history = el("section", {}, el("h3", { textContent: "Last 7 days" }), el("p", { textContent: "Loading…" }));
   panel.replaceChildren(
-    hero(city, entry), glance(city), weekAhead(city), lookAround(city),
+    hero(city, entry), glance(city), weekAhead(city), lookAround(city), signalsNearby(city),
     ...(city.isPlace ? [details(entry)] : [cityNews(city), details(entry), history]), // we only collect history and news for our cities
     el("p", { className: "muted", textContent: kind.note }));
   if (!city.isPlace) drawHistory(history, city.id, state.kind);
