@@ -35,16 +35,40 @@ const mastColumns = (points) => ({ type: "FeatureCollection", features: points.m
   return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [corners.map(([x, y]) => [lon + x, lat + y])] } };
 }) });
 
+// The round pictures that stand for a moving train, bus or flight, drawn once for each theme.
+const TOKEN_SIZE = 60;
+async function drawToken(picture, { ink, paper }) {
+  const image = new Image();
+  image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${TOKEN_SIZE}" height="${TOKEN_SIZE}" viewBox="0 0 40 40">
+    <circle cx="20" cy="20" r="18" fill="${ink}" stroke="${paper}" stroke-width="3"/>
+    <g transform="translate(9.2 9.2) scale(.9)" fill="none" stroke="${paper}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ICONS[picture]}</g></svg>`)}`;
+  await image.decode();
+  const canvas = Object.assign(document.createElement("canvas"), { width: TOKEN_SIZE, height: TOKEN_SIZE });
+  const pen = canvas.getContext("2d");
+  pen.drawImage(image, 0, 0);
+  return pen.getImageData(0, 0, TOKEN_SIZE, TOKEN_SIZE);
+}
+
+const movingPoints = (points) => ({ type: "FeatureCollection", features: points.map(({ at, name, key, picture, turn = 0, faded = false }) => (
+  { type: "Feature", geometry: { type: "Point", coordinates: at }, properties: { name, key, picture, turn, faded } })) });
+
+// lines: [{ style: "done", "ahead", "guess" or "faint", points }]
+const routeLines = (lines) => ({ type: "FeatureCollection", features: lines.filter(({ points }) => points.length > 1).map(({ style, points }) => (
+  { type: "Feature", geometry: { type: "LineString", coordinates: points }, properties: { style } })) });
+
 const cityMap = {
   map: null, ready: false, theme: null, is3d: false,
   dots: { type: "FeatureCollection", features: [] }, selected: "",
   signals: { cells: [], masts: [], wifi: [], lora: [] }, radar: null, // what signals.js wants shown
   towns: { type: "FeatureCollection", features: [] }, // every town, from towns.js
-  moving: [], // trains, buses or flights, from travel.js
+  moving: [], route: { lines: [], stops: [] }, tokens: {}, // trains, buses or flights and their way, from travel.js
 
-  // onPick: a city was tapped. onArrive: the map stopped moving.
-  async start(onPick, onArrive) {
+  // onPick: a city was tapped. onArrive: the map stopped moving. onPickMoving: a train, bus or flight was tapped.
+  async start(onPick, onArrive, onPickMoving) {
     const maplibre = await import("./vendor/maplibre/maplibre-gl.mjs");
+    for (const [theme, colors] of Object.entries(PALETTES)) {
+      for (const picture of ["train", "bus", "plane"]) this.tokens[`${picture}-${theme}`] = await drawToken(picture, colors);
+    }
     this.theme = document.documentElement.dataset.theme;
     const map = this.map = new maplibre.Map({
       container: "map", style: BASEMAP, bounds: INDIA,
@@ -71,7 +95,13 @@ const cityMap = {
       const fromFinger = ({ geometry }) => map.project(geometry.coordinates).dist(event.point);
       const [hit] = map.queryRenderedFeatures(nearby, { layers: ["dots", "towns"] }).sort((a, b) => fromFinger(a) - fromFinger(b));
       const nearFinger = [[x - 7, y - 7], [x + 7, y + 7]];
-      const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["moving", "signal-lora", "signal-wifi", "signal-masts", "signal-cells"] });
+      const [moving] = map.queryRenderedFeatures(nearFinger, { layers: ["moving"] });
+      if (moving) {
+        label.remove();
+        onPickMoving(moving.properties.key);
+        return;
+      }
+      const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["signal-lora", "signal-wifi", "signal-masts", "signal-cells"] });
       if (signal) {
         label.remove(); // the city label that a mouse brings up
         new maplibre.Popup({ closeButton: false, offset: 10 }).setLngLat(signal.geometry.coordinates).setText(signal.properties.label).addTo(map);
@@ -166,16 +196,46 @@ const cityMap = {
       id: "mast-columns", type: "fill-extrusion", source: "mast-columns", minzoom: 13,
       paint: { "fill-extrusion-color": SIGNALS.masts.color, "fill-extrusion-height": MAST_HEIGHT, "fill-extrusion-opacity": 0.9 },
     });
-    map.addSource("moving", { type: "geojson", data: signalPoints(this.moving) });
+    // The way of a train, bus or flight: solid where it has been, dotted where it is going.
+    map.addSource("route", { type: "geojson", data: routeLines(this.route.lines) });
+    const isStyle = (...styles) => ["in", ["get", "style"], ["literal", styles]];
+    const round = { "line-cap": "round", "line-join": "round" };
+    map.addLayer({ id: "route-edge", type: "line", source: "route", filter: isStyle("done"), layout: round,
+      paint: { "line-color": colors.paper, "line-width": 8 } });
+    map.addLayer({ id: "route-done", type: "line", source: "route", filter: isStyle("done"), layout: round,
+      paint: { "line-color": colors.ink, "line-width": 4 } });
+    map.addLayer({ id: "route-ahead", type: "line", source: "route", filter: isStyle("ahead"), layout: round,
+      paint: { "line-color": colors.ink, "line-width": 4, "line-dasharray": [0, 2] } }); // round ends make each empty dash a dot
+    map.addLayer({ id: "route-faint", type: "line", source: "route", filter: isStyle("guess", "faint"), layout: round,
+      paint: { "line-color": colors.quiet, "line-width": ["match", ["get", "style"], "guess", 3, 2], "line-dasharray": [0, 2.5],
+        "line-opacity": ["match", ["get", "style"], "guess", 0.9, 0.55] } });
+    map.addSource("route-stops", { type: "geojson", data: signalPoints(this.route.stops) });
+    map.addLayer({ id: "route-stops", type: "circle", source: "route-stops",
+      paint: { "circle-color": colors.paper, "circle-stroke-color": colors.ink, "circle-stroke-width": 2,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, ["case", [">", ["get", "count"], 0], 4, 0], 8, 3.5, 13, 5],
+        "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 4, ["case", [">", ["get", "count"], 0], 1, 0], 7, 1] } });
     map.addLayer({
-      id: "moving", type: "circle", source: "moving",
-      paint: { "circle-color": colors.ink, "circle-stroke-color": colors.paper, "circle-stroke-width": 2,
-        "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 4, 12, 7, 15, 10] },
+      id: "route-names", type: "symbol", source: "route-stops",
+      layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 12, "text-anchor": "top", "text-offset": [0, 0.6],
+        "symbol-sort-key": ["-", 0, ["get", "count"]] }, // the first and last stop get their names first
+      paint: { "text-color": colors.ink, "text-halo-color": colors.paper, "text-halo-width": 2 },
+    });
+    for (const picture of ["train", "bus", "plane"]) {
+      if (map.hasImage(`token-${picture}`)) map.removeImage(`token-${picture}`); // the basemap has its own "bus", so ours needs another name
+      map.addImage(`token-${picture}`, this.tokens[`${picture}-${this.theme}`], { pixelRatio: 2 });
+    }
+    map.addSource("moving", { type: "geojson", data: movingPoints(this.moving) });
+    map.addLayer({
+      id: "moving", type: "symbol", source: "moving",
+      layout: { "icon-image": ["concat", "token-", ["get", "picture"]], "icon-rotate": ["get", "turn"], "icon-allow-overlap": true, "icon-ignore-placement": true,
+        "symbol-sort-key": ["case", ["get", "faded"], 0, 1],
+        "icon-size": ["interpolate", ["linear"], ["zoom"], 5, ["case", ["get", "faded"], 0.5, 0.95], 13, ["case", ["get", "faded"], 0.7, 1.2]] },
+      paint: { "icon-opacity": ["case", ["get", "faded"], 0.4, 1] },
     });
     map.addLayer({
       id: "moving-names", type: "symbol", source: "moving", minzoom: 6,
-      layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 12, "text-anchor": "left", "text-offset": [0.9, 0] },
-      paint: { "text-color": colors.ink, "text-halo-color": colors.paper, "text-halo-width": 2 },
+      layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 12, "text-anchor": "left", "text-offset": [1.4, 0] },
+      paint: { "text-opacity": ["case", ["get", "faded"], 0, 1], "text-color": colors.ink, "text-halo-color": colors.paper, "text-halo-width": 2 },
     });
     if (this.is3d) map.setTerrain({ source: "terrain" });
     this.ready = true;
@@ -206,20 +266,37 @@ const cityMap = {
   fadeCities() {
     const map = this.map;
     const lists = this.signals;
-    const isBusy = Boolean(this.radar || this.moving.length) || Object.values(lists).some((points) => points.length);
-    const faded = lists.cells.length ? 0 : 0.2; // cell circles sit exactly on the cities
+    const isBusy = Boolean(this.radar || this.moving.length || this.route.lines.length) || Object.values(lists).some((points) => points.length);
+    const faded = lists.cells.length ? 0 : this.route.lines.length ? 0.1 : 0.2; // cell circles sit exactly on the cities
     map.setPaintProperty("dots", "circle-opacity", isBusy ? faded : 0.92);
     map.setPaintProperty("dots", "circle-stroke-opacity", isBusy ? faded : 1);
     map.setPaintProperty("numbers", "text-opacity", isBusy ? 0 : 1);
+    map.setPaintProperty("names", "text-opacity", this.route.stops.length ? 0 : 1);
     map.setLayoutProperty("towns", "visibility", isBusy ? "none" : "visible");
     map.setLayoutProperty("town-names", "visibility", isBusy ? "none" : "visible");
   },
 
-  // points: a list of { at, name, label }
+  // points: a list of { at, name, key, picture, turn, faded }
   showMoving(points) {
     this.moving = points;
     if (!this.ready) return; // addLayers will draw them
-    this.map.getSource("moving").setData(signalPoints(points));
+    this.map.getSource("moving").setData(movingPoints(points));
+    this.fadeCities();
+  },
+
+  // The map's credit starts open. After the visitor's first tap it may fold behind its (i) button.
+  foldCredit() {
+    const credit = this.map?.getContainer().querySelector(".maplibregl-compact-show");
+    credit?.classList.remove("maplibregl-compact-show");
+    credit?.removeAttribute("open");
+  },
+
+  // stops: a list of { at, name, count }, where count is 1 for the first and last stop.
+  showRoute(lines, stops) {
+    this.route = { lines, stops };
+    if (!this.ready) return; // addLayers will draw them
+    this.map.getSource("route").setData(routeLines(lines));
+    this.map.getSource("route-stops").setData(signalPoints(stops));
     this.fadeCities();
   },
 
@@ -231,7 +308,7 @@ const cityMap = {
       return;
     }
     const [lons, lats] = [0, 1].map((axis) => places.map((place) => place[axis]));
-    this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 60, maxZoom: 9 });
+    this.map.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 45, bottom: 80, left: 45, right: 55 }, maxZoom: zoom || 9 });
   },
 
   // One basemap layer in our colours.

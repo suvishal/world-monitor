@@ -76,7 +76,7 @@ These come straight from the source to the visitor's browser. Our collector is n
 
 1. The page shows the reason under the three buttons. "The free limit is used up" clears by itself, for flights within a day.
 2. Buses: open https://api.reclaim.city/transit/v1/systems. If it fails, the service is down, and we can only wait.
-3. Trains missing or wrong: the timetable is old. Run `python -m collector.trains` and commit the result.
+3. Trains missing or wrong: the timetable is old. Run `python -m collector.trains`, then `node collector/tracks.mjs`, and commit the result.
 
 ## Failure drill
 

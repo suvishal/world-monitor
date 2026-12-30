@@ -779,7 +779,7 @@ async function loadAround(showLayer = false) {
     await (showLayer ? whileLoading(`Getting live readings for ${city.name}`, work) : work);
   }
   const shown = Object.keys(LIVE_SOURCES).find((name) => LIVE_SOURCES[name].kinds.includes(state.kind));
-  if (!cityMap.isClose()) return;
+  if (!cityMap.isClose() || travel.on) return; // the cities are faded while something moves on the map
   cityMap.showTowns(await loadTowns().catch(() => [])); // without the list, our cities still work
   const around = cityMap.nearby(ourCities(), allTowns);
   for (const place of around) if (place.isPlace) addPlace(place, state.latest.cities);
@@ -811,7 +811,7 @@ const isTyping = () => Boolean(document.activeElement) && document.activeElement
 async function start() {
   let arriving = null;
   const onArrive = () => { clearTimeout(arriving); arriving = setTimeout(loadAround, 400); }; // wait until the map rests
-  const mapStarted = cityMap.start(pickOnMap, onArrive).catch((error) => {
+  const mapStarted = cityMap.start(pickOnMap, onArrive, pickMoving).catch((error) => {
     // Everything except the map still works without WebGL.
     document.getElementById("map").replaceChildren(el("p", { className: "map-problem",
       textContent: `The map could not start (${error.message}). The city list still works.` }));

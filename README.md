@@ -45,6 +45,9 @@ flowchart LR
 | `collector/india.json` | A rough outline of India, to leave out gateways in other countries |
 | `site/signals.js` | The Signals tab and its map layers |
 | `collector/trains.py` | Run by hand: turns the all-India train timetable into small files |
+| `collector/tracks.mjs` | Run by hand: traces every train along the real tracks |
+| `site/paths.js` | Finds the way along lines on the map |
+| `site/routes.js` | The way of a train, bus or flight |
 | `site/travel.js` | Trains, buses and flights: live positions, next departures |
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
 | `site/skyline.js` | One bar per city, north to south |
@@ -121,7 +124,17 @@ source directly, again every 20 seconds, and pauses after 10 minutes or while th
 | Flights | [AvioADSB](https://avioadsb.org), no key, CC BY-NC 4.0 | Yes | Volunteers' receivers, so many flights are missing. 100 requests a day for each network. We judge "arriving" and "leaving" from height and climb. Private aircraft are left out |
 | Trains | A community copy of the railways' timetable, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS) | **No** | India's railways publish no open live positions. We show where the timetable puts a train and link to the official NTES site. The source states no licence |
 
-Update the train timetable with `python -m collector.trains`, then commit `site/data/trains`.
+Tapping one draws its way on the map: solid where it has been, dotted where it is going, with a picture where it is now.
+
+| | The way | Where it is now |
+|---|---|---|
+| Trains | Real tracks. `collector/tracks.mjs` finds the shortest way along OpenStreetMap's railway lines for each of the 15,458 pairs of stops. 99.5% are traced; the rest are straight lines. Where the timetable gives a distance, our length is within 10% of it for 95% of the longer stretches | By the timetable, moved every second |
+| Buses | The operator gives the stops in order. The browser finds the way between them along the roads of the basemap. This is a guess, and a stop without a road nearby gets a straight line. Stops published far off the route are left out | The bus's last GPS position |
+| Flights | The direct way over the globe. The two airports come from an open list of flight numbers, [standing-data](https://github.com/vradarserver/standing-data) (CC0). If the aircraft is far from the listed route, we show none | The last signal. Between answers it keeps its speed and heading, for a minute at most |
+
+Trains and buses share one path-finder, `site/paths.js` (the A* search), so there is one piece of code to test.
+
+Update the train timetable with `python -m collector.trains`, then `node collector/tracks.mjs` (Node 22), then commit `site/data/trains`.
 
 ## Radio signals
 
@@ -234,8 +247,8 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
 - Towns and districts: [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), through [geonamescache](https://pypi.org/project/geonamescache/) and [cities.json](https://github.com/lutangar/cities.json). Changes: accents removed, our own cities left out.
-- Live buses and bus times: the operators, via [reclaim.city](https://maps.reclaim.city/). Flights: [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0). Train timetable: P. Radha Krishna's community GTFS, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS).
+- Live buses and bus times: the operators, via [reclaim.city](https://maps.reclaim.city/). Flights: [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0). Flight routes and airports: [Virtual Radar Server](https://github.com/vradarserver/standing-data) (CC0). Train timetable: P. Radha Krishna's community GTFS, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS).
 - Cell tower data from [OpenCellID](https://opencellid.org), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `cells.json`. Changes: counted per city centre.
 - Masts and public Wi-Fi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), so `masts.json` and `wifi.json` are under the [ODbL](https://opendatacommons.org/licenses/odbl/). LoRa gateways: Packet Broker. We found no licence stated for that data. Rain radar: RainViewer.
-- Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), and so are the train tracks in `tracks/` ([ODbL](https://opendatacommons.org/licenses/odbl/)), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Font: [Anek](https://github.com/EkType/Anek) by Ek Type, Mumbai (OFL). Icons: [Lucide](https://lucide.dev) (ISC).
