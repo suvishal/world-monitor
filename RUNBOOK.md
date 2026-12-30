@@ -77,6 +77,11 @@ These come straight from the source to the visitor's browser. Our collector is n
 1. The page shows the reason under the three buttons. "The free limit is used up" clears by itself, for flights within a day.
 2. Buses: open https://api.reclaim.city/transit/v1/systems. If it fails, the service is down, and we can only wait.
 3. Trains missing or wrong: the timetable is old. Run `python -m collector.trains`, then `node collector/tracks.mjs`, and commit the result.
+4. Few flights, and the credit under the list says AvioADSB: the relay did not answer or heard nothing. Open its address with `/flights?lat=17.4&lon=78.5`.
+   - `"ac": [...]` with aircraft: it works.
+   - "used up for now": wait until tomorrow.
+   - "adsb.lol answered 4xx or 5xx": adsb.lol is down or refuses Cloudflare.
+   - No answer: Cloudflare dashboard → **Workers & Pages** → **world-monitor-relay** → look at the last build and the logs.
 
 ## Failure drill
 

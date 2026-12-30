@@ -48,6 +48,7 @@ flowchart LR
 | `collector/tracks.mjs` | Run by hand: traces every train along the real tracks |
 | `site/paths.js` | Finds the way along lines on the map |
 | `site/routes.js` | The way of a train, bus or flight |
+| `relay/worker.js` | The flight relay, on Cloudflare |
 | `site/travel.js` | Trains, buses and flights: live positions, next departures |
 | `site/app.js` | The panel: summary, city list, one city, news and cameras |
 | `site/skyline.js` | One bar per city, north to south |
@@ -121,7 +122,7 @@ source directly, again every 20 seconds, and pauses after 10 minutes or while th
 | | Source | Live? | What to know |
 |---|---|---|---|
 | Buses | [reclaim.city](https://api.reclaim.city/docs/), no key | Yes, where the operator's buses are tracked | Other cities show the timetable only, or nothing. Free to use with credit. The positions belong to the operators, so we show them and never store them |
-| Flights | [AvioADSB](https://avioadsb.org), no key, CC BY-NC 4.0 | Yes | Volunteers' receivers, and many flights are missing: on 30 December 2026 it had 0 aircraft near Hyderabad when adsb.lol had 22 and adsb.fi 19. Those two do not let a web page read them directly. 100 requests a day for each network. We judge "arriving" and "leaving" from height and climb. Private aircraft are left out |
+| Flights | [adsb.lol](https://www.adsb.lol) (ODbL) through [our relay](#the-flight-relay), else [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0). No keys | Yes | Volunteers' receivers, so flights are missing in both. AvioADSB misses more: on 30 December 2026 it had 0 aircraft near Hyderabad when adsb.lol had 22 and adsb.fi 19. Those two do not let a web page read them directly. AvioADSB allows 100 requests a day for each network. We judge "arriving" and "leaving" from height and climb. Private aircraft are left out |
 | Trains | A community copy of the railways' timetable, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS) | **No** | India's railways publish no open live positions. We show where the timetable puts a train and link to the official NTES site. The source states no licence |
 
 Tapping one draws its way on the map: solid where it has been, dotted where it is going, with a picture where it is now.
@@ -135,6 +136,19 @@ Tapping one draws its way on the map: solid where it has been, dotted where it i
 Trains and buses share one path-finder, `site/paths.js` (the A* search), so there is one piece of code to test.
 
 Update the train timetable with `python -m collector.trains`, then `node collector/tracks.mjs` (Node 22), then commit `site/data/trains`.
+
+### The flight relay
+
+A browser lets a page read another site's data only if that site allows it, with a header called `Access-Control-Allow-Origin` (this rule is CORS). adsb.lol does not send it. So `relay/worker.js`, a small program on Cloudflare's free plan, sits in between: the page asks the relay, the relay asks adsb.lol. The rule binds browsers, not servers.
+
+- **One limit for everyone.** adsb.lol gives 500 answers a day without a key, and all visitors share them. The page asks every 30 seconds and the relay remembers an answer for 25 seconds, so people looking at the same area share it. One place watched without a break would use the day's answers in about 4 hours.
+- **It is not needed.** If the relay fails, hears nothing, or has used up its limit, the page asks AvioADSB itself.
+- **It passes on little.** Only GET, only places in India rounded to about 11 km, only airline flights. Browsers let only our page read it. This does not stop someone's own program from using up the limit.
+- **It has no secrets** and stores nothing on disk.
+
+It is separate from GitHub Pages: Cloudflare deploys it from the `relay` folder when that folder changes. The page finds it through `FLIGHT_RELAY` in `site/travel.js`; while that is empty, the relay is not used.
+
+Try it on your computer with `npx wrangler dev -c relay/wrangler.jsonc`, then open `http://localhost:8787/flights?lat=17.4&lon=78.5`.
 
 ## Radio signals
 
@@ -247,7 +261,7 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
 - Towns and districts: [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), through [geonamescache](https://pypi.org/project/geonamescache/) and [cities.json](https://github.com/lutangar/cities.json). Changes: accents removed, our own cities left out.
-- Live buses and bus times: the operators, via [reclaim.city](https://maps.reclaim.city/). Flights: [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0). Flight routes and airports: [Virtual Radar Server](https://github.com/vradarserver/standing-data) (CC0). Train timetable: P. Radha Krishna's community GTFS, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS).
+- Live buses and bus times: the operators, via [reclaim.city](https://maps.reclaim.city/). Flights: [adsb.lol](https://www.adsb.lol) ([ODbL](https://opendatacommons.org/licenses/odbl/)) and [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0). Flight routes and airports: [Virtual Radar Server](https://github.com/vradarserver/standing-data) (CC0). Train timetable: P. Radha Krishna's community GTFS, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS).
 - Cell tower data from [OpenCellID](https://opencellid.org), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `cells.json`. Changes: counted per city centre.
 - Masts and public Wi-Fi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), so `masts.json` and `wifi.json` are under the [ODbL](https://opendatacommons.org/licenses/odbl/). LoRa gateways: Packet Broker. We found no licence stated for that data. Rain radar: RainViewer.
 - Map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/), and so are the train tracks in `tracks/` ([ODbL](https://opendatacommons.org/licenses/odbl/)), drawn with [MapLibre](https://maplibre.org/). Terrain: [Tilezen Joerd](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).

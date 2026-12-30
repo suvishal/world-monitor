@@ -3,12 +3,13 @@
 // The way each one takes is in routes.js.
 //   Trains   our copy of the timetable (collector/trains.py), and where it puts a train right now
 //   Buses    live positions and next departures from reclaim.city
-//   Flights  live positions from AvioADSB, a network of volunteers' receivers
+//   Flights  live positions from volunteers' receivers: adsb.lol through our relay (relay/worker.js), else AvioADSB
 
 const BUS_API = "https://api.reclaim.city/transit/v1";
-const FLIGHT_API = "https://avioadsb.org/v1/point";
+const FLIGHT_RELAY = "";                  // the address of our relay on Cloudflare; empty means there is none
+const FLIGHT_API = "https://avioadsb.org/v1/point"; // asked when the relay is missing, failing or empty
 const FLIGHT_MILES = 100;                 // nautical miles; the most the free service allows
-const REFRESH = { trains: 30000, buses: 20000, flights: 20000 }; // flights: 100 free requests a day for each network
+const REFRESH = { trains: 30000, buses: 20000, flights: 30000 }; // flights: both sources have a small daily limit
 const FLIGHT_GAP = 11000;                 // the flight service allows one request every 10 seconds
 const VIEW = { buses: 12, flights: 7.5 };  // how close the map looks when the first positions arrive
 const LIVE_FOR = 10 * 60 * 1000;          // then pause, so a forgotten tab does not keep asking
@@ -135,7 +136,7 @@ const readBuses = (answers) => answers.flatMap(({ system, buses = [] }) => buses
 
 // ---------- loading ----------
 
-const travel = { on: null, city: null, way: "out", points: [], updated: null, problem: null, timer: null, started: 0, round: 0, lastFlightAsk: 0, choosingUntil: 0, chosen: null };
+const travel = { on: null, city: null, way: "out", points: [], updated: null, problem: null, timer: null, started: 0, round: 0, lastFlightAsk: 0, flightSource: "", choosingUntil: 0, chosen: null };
 // chosen: the one train, bus or flight whose way is on the map. See "one journey" below.
 const stopLists = {};  // what we learned about each city's buses, by city id
 const boards = {};     // train timetables, by city id
@@ -154,6 +155,31 @@ async function askTravel(url) {
 }
 const busUrl = (path, values) => `${BUS_API}/${path}?${new URLSearchParams(values)}`;
 const here = (city) => ({ lat: city.lat.toFixed(4), lon: city.lon.toFixed(4) });
+
+async function askFlights(city) {
+  let answered = false;
+  if (FLIGHT_RELAY) {
+    try {
+      const flights = readFlights(await askTravel(`${FLIGHT_RELAY}/flights?lat=${city.lat.toFixed(1)}&lon=${city.lon.toFixed(1)}`), city, kmBetween);
+      travel.flightSource = "adsb.lol";
+      if (flights.length) return flights;
+      answered = true;
+    } catch (error) {
+      console.info("Flight relay:", error.message); // the other source is next
+    }
+  }
+  try {
+    const wait = travel.lastFlightAsk + FLIGHT_GAP - Date.now();
+    if (wait > 0) await new Promise((done) => { setTimeout(done, wait); });
+    travel.lastFlightAsk = Date.now();
+    const flights = readFlights(await askTravel(`${FLIGHT_API}/${city.lat.toFixed(3)}/${city.lon.toFixed(3)}/${FLIGHT_MILES}`), city, kmBetween);
+    travel.flightSource = "AvioADSB";
+    return flights;
+  } catch (error) {
+    if (answered) return []; // the relay did answer: it hears nothing here
+    throw error;
+  }
+}
 
 // Stations within 15 km serve the place. If there are none, use the nearest one within 60 km.
 async function loadTrains(city) {
@@ -231,10 +257,7 @@ const loadLive = {
   },
 
   async flights(city) {
-    const wait = travel.lastFlightAsk + FLIGHT_GAP - Date.now();
-    if (wait > 0) await new Promise((done) => { setTimeout(done, wait); });
-    travel.lastFlightAsk = Date.now();
-    const flights = readFlights(await askTravel(`${FLIGHT_API}/${city.lat.toFixed(3)}/${city.lon.toFixed(3)}/${FLIGHT_MILES}`), city, kmBetween);
+    const flights = await askFlights(city);
     await loadFlightRoutes(flights.map(({ callsign }) => callsign));
     return flights.map((flight) => {
       const leg = findFlightLeg(callsignAirports[flight.callsign] || [], flight);
@@ -622,6 +645,10 @@ function busCredit(info) {
 
 const fullerMap = (city) => outsideLink(`https://globe.adsb.fi/?lat=${city.lat}&lon=${city.lon}&zoom=9`, `See more flights near ${city.name} at adsb.fi`);
 
+const flightCredit = () => (travel.flightSource === "adsb.lol"
+  ? [outsideLink("https://www.adsb.lol", "adsb.lol"), " (", outsideLink("https://opendatacommons.org/licenses/odbl/", "ODbL"), ")"]
+  : [outsideLink("https://avioadsb.org", "AvioADSB"), " (", outsideLink("https://creativecommons.org/licenses/by-nc/4.0/", "CC BY-NC 4.0"), ")"]);
+
 function flightRows(city) {
   if (!travel.updated) return [];
   const order = ["Arriving", "Leaving", "On the ground", "Flying low nearby", "Passing over"];
@@ -631,5 +658,5 @@ function flightRows(city) {
     () => chooseFlight(flight.callsign)), "Our free flight source has nothing here right now. That does not mean the sky is empty: it misses many flights that other maps show."),
   flights.length ? "" : el("p", {}, fullerMap(city)),
   el("p", { className: "muted" }, "Within 185 km. Tap a flight to see its way. Aircraft do not send their route, so we look up the flight number in an open list. If it is not there, “arriving” and “leaving” are judged from height. Many flights are missing from our source. ",
-    ...(flights.length ? [fullerMap(city), ". "] : []), "Data: ", outsideLink("https://avioadsb.org", "AvioADSB"), " (", outsideLink("https://creativecommons.org/licenses/by-nc/4.0/", "CC BY-NC 4.0"), "). Routes: ", outsideLink("https://github.com/vradarserver/standing-data", "Virtual Radar Server"), ". Not for safety use.")];
+    ...(flights.length ? [fullerMap(city), ". "] : []), "Data: ", ...flightCredit(), ". Routes: ", outsideLink("https://github.com/vradarserver/standing-data", "Virtual Radar Server"), ". Not for safety use.")];
 }
