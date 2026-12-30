@@ -1,0 +1,1 @@
+{"stations":{"BHNG":["Bhalukpong",92.6447,27.0019]},"trains":{"55819":["DKGN-BHNG PASSENGER","Dekargaon","Bhalukpong",55,20260101,20270830,6],"55820":["BHNG-DKGN PASSENGER","Bhalukpong","Dekargaon",55,20260101,20270830,6]},"calls":{"BHNG":[["55819",800,null],["55820",null,860]]}}

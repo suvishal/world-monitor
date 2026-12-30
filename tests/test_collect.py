@@ -6,7 +6,7 @@ from datetime import timedelta
 
 import pytest
 
-from collector.fetch import FetchError, RateLimited
+from collector.fetch import SOURCES, FetchError, RateLimited
 from collector.main import GIVE_UP_AFTER, collect, is_fresh
 from collector.readings import to_text
 from collector.storage import CITIES_FILE
@@ -144,10 +144,47 @@ def test_damaged_history_is_not_overwritten(tmp_path, now, good_fetch):
 def test_city_list():
     cities = json.loads(CITIES_FILE.read_text())
     ids = {city["id"] for city in cities}
-    assert len(cities) == len(ids) == 124
+    assert len(cities) == len(ids) == 192
     assert sum(city["tier"] == 1 for city in cities) == 8
     assert {"hyderabad", "visakhapatnam"} <= ids
     assert all(6 < c["lat"] < 37 and 68 < c["lon"] < 98 for c in cities)
+
+
+def test_every_state_and_territory_has_a_place():
+    assert len({city["state"] for city in json.loads(CITIES_FILE.read_text())}) == 36
+
+
+def test_a_day_of_collecting_stays_inside_the_free_limit():
+    cities = json.loads(CITIES_FILE.read_text())
+    small = sum(city["tier"] == 3 for city in cities)
+    rounds = 24 * 60 / 52  # the Clock waits 52 minutes
+    assert ((len(cities) - small) * rounds + small * rounds / 2) * len(SOURCES) < 9000  # of 10,000
+
+
+def test_tier_3_places_rest_every_second_round(tmp_path, now, good_fetch):
+    asked = []
+    def fetch(source, city):
+        asked.append(city["id"])
+        return good_fetch(source, city)
+    places = [city("hyderabad"), {**city("leh"), "tier": 3}]
+    collect(places, tmp_path, now, fetch)
+    asked.clear()
+    status = collect(places, tmp_path, now + timedelta(minutes=52), fetch)
+    assert set(asked) == {"hyderabad"}
+    assert latest(tmp_path)["leh"]["air"]["values"]  # still shown
+    assert status["overall"] == "ok"
+    asked.clear()
+    collect(places, tmp_path, now + timedelta(minutes=104), fetch)
+    assert set(asked) == {"hyderabad", "leh"}
+
+
+def test_a_failed_tier_3_place_does_not_rest(tmp_path, now, good_fetch):
+    def broken(source, city):
+        raise FetchError("timed out")
+    places = [{**city("leh"), "tier": 3}]
+    collect(places, tmp_path, now, broken)
+    status = collect(places, tmp_path, now + timedelta(minutes=52), good_fetch)
+    assert status["kinds"]["air"]["succeeded"] == 1
 
 
 def test_a_recent_complete_round_is_fresh(now):

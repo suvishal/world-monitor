@@ -1,7 +1,6 @@
-"""Trains: turning the all-India timetable into one board for each city."""
-from collector.trains import city_board, days_later, minutes, read_trains, tidy, write_files
+"""Trains: turning the all-India timetable into small files for the map."""
+from collector.trains import make_squares, minutes, read_trains, tidy, write_files
 
-PUNE = {"id": "pune", "lat": 18.52, "lon": 73.86}
 SUNDAY = 64
 
 
@@ -27,21 +26,18 @@ def tables(**changes):
 def test_small_helpers():
     assert minutes("26:55:00") == 1615
     assert tidy("AMB  ANDAURA") == "Amb Andaura"
-    assert days_later(SUNDAY, 1) == 1 and days_later(127, 3) == 127
 
 
-def test_a_board_shows_the_main_stop_on_the_day_it_is_reached():
+def test_a_square_holds_its_own_stations_and_their_trains():
     stations, trains = read_trains(tables(), "20261230")
     assert list(trains) == ["11301"]  # no freight
-    # It leaves on Sunday, so it reaches Pune at 4:55 on Monday.
-    assert city_board(PUNE, stations, trains) == [
-        ["11301", "UDYAN EXP", "Far Away", "Mumbai", 295, 305, 1, 20260101, 20270830, "Pune Jn"]]
-
-
-def test_a_train_that_starts_here_has_no_arrival():
-    stations, trains = read_trains(tables(), "20261230")
-    [row] = city_board({"id": "far", "lat": 13.0, "lon": 77.0}, stations, trains)
-    assert row[4] is None and row[5] == 1200 and row[6] == SUNDAY
+    squares = make_squares(stations, trains)
+    assert sorted(squares) == ["13_77", "18_72", "18_73"]
+    pune = squares["18_73"]
+    assert sorted(pune["stations"]) == ["P1", "P2"]
+    assert pune["trains"]["11301"] == ["UDYAN EXP", "Far Away", "Mumbai", SUNDAY, 20260101, 20270830, 4]
+    assert pune["calls"]["P1"] == [["11301", 1735, 1745]]
+    assert squares["13_77"]["calls"]["A"] == [["11301", None, 1200]]  # it starts here, so it never arrives
 
 
 def test_trains_that_no_longer_run_are_left_out():
@@ -51,8 +47,9 @@ def test_trains_that_no_longer_run_are_left_out():
 def test_the_files_can_be_read_one_train_at_a_time(tmp_path):
     from collector.storage import read_json
     stations, trains = read_trains(tables(), "20261230")
-    write_files(tmp_path / "trains", [PUNE], stations, trains)
+    write_files(tmp_path / "trains", stations, trains)
     group = read_json(tmp_path / "trains" / "runs" / "11.json", None)
     assert group["trains"]["11301"][3][0] == ["A", 1200, 1200]
     assert group["stations"]["A"] == ["Far Away", 77.0, 13.0]
-    assert len(read_json(tmp_path / "trains" / "cities" / "pune.json", None)) == 1
+    assert read_json(tmp_path / "trains" / "squares.json", None) == ["13_77", "18_72", "18_73"]
+    assert read_json(tmp_path / "trains" / "squares" / "18_73.json", None)["stations"]["P1"][0] == "Pune Jn"

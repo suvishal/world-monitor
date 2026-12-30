@@ -3,8 +3,8 @@
 The timetable is a community copy of the railways' public one, in GTFS form (a zip of CSV files). It changes
 a few times a year, so we run this when a new copy appears, not every hour.
 
-  site/data/trains/cities/<city>.json  trains that call at a city: loaded when a visitor asks for trains
-  site/data/trains/runs/<12>.json      every stop of the trains whose number starts with 12: loaded for one train
+  site/data/trains/squares/<18_73>.json  trains that call in one square of the map: loaded when a visitor asks for trains
+  site/data/trains/runs/<12>.json        every stop of the trains whose number starts with 12: loaded for one train
 """
 
 import csv
@@ -16,12 +16,10 @@ import zipfile
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
-from collector.storage import CITIES_FILE, DATA_DIR, read_json, write_json
+from collector.storage import DATA_DIR, write_json
 
 URL = "https://raw.githubusercontent.com/reclaimchennai/India_GTFS/main/india/indian-railways.zip"
-STATION_KM = 15       # a station this close to the centre serves the city
 BETTER_NAMES = {"CSMT": "Mumbai CSMT", "LTT": "Mumbai Lokmanya Tilak"}  # the timetable has "C SHIVAJI MAH T"
-DAY = 24 * 60
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
@@ -40,13 +38,6 @@ def minutes(clock):
 def tidy(name):
     """'AMB  ANDAURA' becomes 'Amb Andaura'."""
     return " ".join(name.split()).title()
-
-
-def days_later(days, count):
-    """Days are bits: Monday 1, Tuesday 2 ... Sunday 64. A Sunday train reaches a later city on Monday."""
-    for _ in range(count % 7):
-        days = (days << 1 | days >> 6) & 127
-    return days
 
 
 def read_trains(tables, today):
@@ -74,31 +65,33 @@ def read_trains(tables, today):
     return stations, trains
 
 
-def city_board(city, stations, trains):
-    """One row for each train: number, name, first and last station, arrival, departure, days, dates, station here."""
-    near = {code for code, (_, lon, lat) in stations.items() if distance_km(city, {"lon": lon, "lat": lat}) <= STATION_KM}
-    rows = []
+def make_squares(stations, trains):
+    """Sort the calls into squares of the map, one degree (about 110 km) wide, named after their south-west corner.
+
+    A square holds: stations {code: [name, lon, lat]},
+    trains {number: [name, first station, last station, days, from date, to date, number of stops]} and
+    calls {station code: [[number, arrives or null, leaves or null], ...]}.
+    """
+    squares = defaultdict(lambda: {"stations": {}, "trains": {}, "calls": defaultdict(list)})
     for number, train in trains.items():
         calls = train["calls"]
-        here = [i for i, call in enumerate(calls) if call[0] in near]
-        if not here or len(here) == len(calls):  # does not call here, or never leaves the city
-            continue
-        # A train may stop several times in one city. Show its main stop: the first, the last or the longest.
-        ends = [i for i in here if i in (0, len(calls) - 1)]
-        main = ends[0] if ends else max(here, key=lambda i: calls[i][2] - calls[i][1])
-        code, arrive, leave = calls[main]
-        starts, finishes = main == 0, main == len(calls) - 1
-        day = (leave if starts else arrive) // DAY
-        rows.append([number, train["name"], stations[calls[0][0]][0], stations[calls[-1][0]][0],
-                     None if starts else arrive % DAY, None if finishes else leave % DAY,
-                     days_later(train["days"], day), train["from_date"], train["to_date"], stations[code][0]])
-    return sorted(rows, key=lambda row: row[5] if row[4] is None else row[4])
+        about = [train["name"], stations[calls[0][0]][0], stations[calls[-1][0]][0],
+                 train["days"], train["from_date"], train["to_date"], len(calls)]
+        for i, (code, arrive, leave) in enumerate(calls):
+            _, lon, lat = stations[code]
+            square = squares[f"{math.floor(lat)}_{math.floor(lon)}"]
+            square["stations"][code] = stations[code]
+            square["trains"][number] = about
+            square["calls"][code].append([number, arrive if i else None, leave if i < len(calls) - 1 else None])
+    return squares
 
 
-def write_files(folder, cities, stations, trains):
+def write_files(folder, stations, trains):
     shutil.rmtree(folder, ignore_errors=True)  # so that no withdrawn train is left behind
-    for city in cities:
-        write_json(folder / "cities" / f"{city['id']}.json", city_board(city, stations, trains))
+    squares = make_squares(stations, trains)
+    write_json(folder / "squares.json", sorted(squares))  # so the page never asks for an empty square
+    for name, square in squares.items():
+        write_json(folder / "squares" / f"{name}.json", square)
     groups = defaultdict(dict)
     for number, train in trains.items():
         groups[number[:2]][number] = [train["days"], train["from_date"], train["to_date"], train["calls"]]
@@ -116,7 +109,7 @@ def main():
             tables[name] = list(csv.DictReader(io.TextIOWrapper(file, "utf-8-sig")))
     today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%Y%m%d")
     stations, trains = read_trains(tables, today)
-    write_files(DATA_DIR / "trains", read_json(CITIES_FILE, []), stations, trains)
+    write_files(DATA_DIR / "trains", stations, trains)
     print(f"{len(trains)} trains")
 
 

@@ -11,7 +11,7 @@ const PALETTES = {
 const INDIA = [[68, 7], [97, 35.8]];
 const INDIA_PADDING = { top: 16, left: 12, right: 12, bottom: 48 }; // keeps the south clear of the credits
 const NEARBY_ZOOM = 6.5;  // closer than this, the cities on screen load live readings
-const MOST_NEARBY = 12;   // cities per stop, so one look around stays cheap
+const MOST_NEARBY = 12;   // cities per stop, and as many towns, so one look around stays cheap
 const FONT = ["Noto Sans Bold"];
 const TERRAIN = {
   type: "raster-dem", // an image whose colours store the height of the ground
@@ -39,6 +39,7 @@ const cityMap = {
   map: null, ready: false, theme: null, is3d: false,
   dots: { type: "FeatureCollection", features: [] }, selected: "",
   signals: { cells: [], masts: [], wifi: [], lora: [] }, radar: null, // what signals.js wants shown
+  towns: { type: "FeatureCollection", features: [] }, // every town, from towns.js
   moving: [], // trains, buses or flights, from travel.js
 
   // onPick: a city was tapped. onArrive: the map stopped moving.
@@ -56,15 +57,19 @@ const cityMap = {
     map.on("moveend", onArrive);
 
     const label = new maplibre.Popup({ closeButton: false, closeOnClick: false, offset: 14 });
-    map.on("mousemove", "dots", ({ features }) => {
-      map.getCanvas().style.cursor = "pointer";
-      label.setLngLat(features[0].geometry.coordinates).setText(features[0].properties.label).addTo(map);
-    });
-    map.on("mouseleave", "dots", () => { map.getCanvas().style.cursor = ""; label.remove(); });
+    for (const layer of ["towns", "dots"]) {
+      map.on("mousemove", layer, ({ features }) => {
+        map.getCanvas().style.cursor = "pointer";
+        label.setLngLat(features[0].geometry.coordinates).setText(features[0].properties.label).addTo(map);
+      });
+      map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; label.remove(); });
+    }
     map.on("click", (event) => {
       // Look a little around the finger, because the dots are smaller than one.
       const { x, y } = event.point;
-      const [hit] = map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["dots"] });
+      const nearby = [[x - 12, y - 12], [x + 12, y + 12]];
+      const fromFinger = ({ geometry }) => map.project(geometry.coordinates).dist(event.point);
+      const [hit] = map.queryRenderedFeatures(nearby, { layers: ["dots", "towns"] }).sort((a, b) => fromFinger(a) - fromFinger(b));
       const nearFinger = [[x - 7, y - 7], [x + 7, y + 7]];
       const [signal] = map.queryRenderedFeatures(nearFinger, { layers: ["moving", "signal-lora", "signal-wifi", "signal-masts", "signal-cells"] });
       if (signal) {
@@ -88,6 +93,18 @@ const cityMap = {
       },
     });
     map.addSource("terrain", TERRAIN);
+    map.addSource("towns", { type: "geojson", data: this.towns });
+    map.addLayer({
+      id: "towns", type: "circle", source: "towns", minzoom: NEARBY_ZOOM, maxzoom: 13,
+      paint: { "circle-color": colors.paper, "circle-stroke-color": colors.quiet, "circle-stroke-width": 1.5,
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 6.5, 1.5, 10, 5] },
+    });
+    map.addLayer({
+      id: "town-names", type: "symbol", source: "towns", minzoom: 8, maxzoom: 10, // then the basemap's own names take over
+      layout: { "text-field": ["get", "name"], "text-font": FONT, "text-size": 11, "text-anchor": "top", "text-offset": [0, 0.5],
+        "symbol-sort-key": ["get", "rank"] }, // the biggest towns get their names first
+      paint: { "text-color": colors.quiet, "text-halo-color": colors.paper, "text-halo-width": 1.5 },
+    });
     map.addSource("cities", { type: "geojson", data: this.dots });
     const grow = (small, extra) => ["+", small, ["*", extra, ["get", "size"]]]; // higher values get bigger dots
     map.addLayer({
@@ -162,6 +179,7 @@ const cityMap = {
     });
     if (this.is3d) map.setTerrain({ source: "terrain" });
     this.ready = true;
+    this.hideRepeatedTowns();
     this.showSignals(this.signals, this.radar);
   },
 
@@ -193,6 +211,8 @@ const cityMap = {
     map.setPaintProperty("dots", "circle-opacity", isBusy ? faded : 0.92);
     map.setPaintProperty("dots", "circle-stroke-opacity", isBusy ? faded : 1);
     map.setPaintProperty("numbers", "text-opacity", isBusy ? 0 : 1);
+    map.setLayoutProperty("towns", "visibility", isBusy ? "none" : "visible");
+    map.setLayoutProperty("town-names", "visibility", isBusy ? "none" : "visible");
   },
 
   // points: a list of { at, name, label }
@@ -232,13 +252,32 @@ const cityMap = {
     if (/^label_(city|town|village|other)/.test(id)) map.setLayerZoomRange(id, 10, 24);
   },
 
-  // The cities on screen, nearest to the middle first. None while the view is too wide.
-  nearby(cities) {
-    if (!this.map || this.map.isMoving() || this.map.getZoom() < NEARBY_ZOOM) return [];
+  isClose() {
+    return Boolean(this.map) && !this.map.isMoving() && this.map.getZoom() >= NEARBY_ZOOM;
+  },
+
+  // Small empty circles for every town. A tap opens one.
+  showTowns(towns) {
+    if (this.towns.features.length) return; // the list never changes during a visit
+    this.towns = { type: "FeatureCollection", features: towns.map(({ id, name, state, lat, lon }, rank) => (
+      { type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] }, properties: { id, name, rank, label: `${name}, ${state}` } })) };
+    if (this.ready) this.map.getSource("towns").setData(this.towns); // otherwise addLayers will draw them
+  },
+
+  // A town with a reading has a coloured dot, so its empty circle goes.
+  hideRepeatedTowns() {
+    const shown = this.dots.features.map(({ properties }) => properties.id);
+    for (const layer of ["towns", "town-names"]) this.map.setFilter(layer, ["!", ["in", ["get", "id"], ["literal", shown]]]);
+  },
+
+  // What to load for this view: the cities nearest to the middle, and the biggest towns. Nothing while the view is too wide.
+  nearby(cities, towns) {
+    if (!this.isClose()) return [];
     const bounds = this.map.getBounds();
     const middle = this.map.getCenter();
     const distance = (city) => middle.distanceTo(middle.constructor.convert([city.lon, city.lat]));
-    return cities.filter((city) => bounds.contains([city.lon, city.lat])).sort((a, b) => distance(a) - distance(b)).slice(0, MOST_NEARBY);
+    const inView = (list) => list.filter((place) => bounds.contains([place.lon, place.lat]));
+    return [...inView(cities).sort((a, b) => distance(a) - distance(b)).slice(0, MOST_NEARBY), ...inView(towns).slice(0, MOST_NEARBY)];
   },
 
   // Ring one city while someone points at it elsewhere on the page.
@@ -251,6 +290,7 @@ const cityMap = {
     this.selected = selected || "";
     if (!this.ready) return; // addLayers will draw them
     this.map.getSource("cities").setData(dots);
+    this.hideRepeatedTowns();
     this.map.setFilter("ring", ["==", ["get", "id"], this.selected]);
   },
 

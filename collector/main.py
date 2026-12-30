@@ -4,10 +4,11 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from collector.fetch import SOURCES, FetchError, RateLimited, fetch
-from collector.readings import InvalidReading, find_flags, is_old, parse, to_text
+from collector.readings import InvalidReading, find_flags, from_text, is_old, parse, to_text
 from collector.storage import CITIES_FILE, DATA_DIR, add_to_history, read_json, write_json
 
 FRESH_FOR = timedelta(minutes=50)  # newer than this, there is no need to ask again
+REST_TIER_3 = timedelta(minutes=80)  # tier 3 is asked every second round, to stay inside the free daily limit
 GIVE_UP_AFTER = 5  # failed requests in a row mean the source is down, not the cities
 
 
@@ -27,9 +28,15 @@ def collect(cities, data_dir, now, fetch=fetch, simulate_failure="none"):
         for city in cities
     }
     errors = {kind: {} for source in SOURCES.values() for kind in source["kinds"]}
+    due = []
+    for city in cities:
+        if is_resting(city, previous.get(city["id"]), now):
+            latest[city["id"]].update({kind: previous[city["id"]][kind] for kind in errors})
+        else:
+            due.append(city)
 
     for source_name, source in SOURCES.items():
-        for city, payload, fetch_error in _fetch_all(source_name, cities, fetch, simulate_failure):
+        for city, payload, fetch_error in _fetch_all(source_name, due, fetch, simulate_failure):
             for kind in source["kinds"]:
                 last_good = previous.get(city["id"], {}).get(kind)
                 error = fetch_error
@@ -46,7 +53,7 @@ def collect(cities, data_dir, now, fetch=fetch, simulate_failure="none"):
     status = {
         "checked_at": to_text(now),
         "kinds": {
-            kind: _health(failed, len(cities), old_status.get("kinds", {}).get(kind, {}), now)
+            kind: _health(failed, len(due), old_status.get("kinds", {}).get(kind, {}), now)
             for kind, failed in errors.items()
         },
     }
@@ -55,6 +62,14 @@ def collect(cities, data_dir, now, fetch=fetch, simulate_failure="none"):
                {"generated_at": to_text(now), "cities": list(latest.values())})
     write_json(data_dir / "status.json", status)
     return status
+
+
+def is_resting(city, last, now):
+    """True for a tier 3 place whose readings are all good and recent, so this round can skip it."""
+    if city["tier"] != 3 or last is None:
+        return False
+    entries = [last[kind] for source in SOURCES.values() for kind in source["kinds"]]
+    return all(not entry["stale"] and now - from_text(entry["collected_at"]) < REST_TIER_3 for entry in entries)
 
 
 def _fetch_all(source_name, cities, fetch, simulate_failure):
@@ -135,11 +150,14 @@ def is_fresh(status, now):
 
 def main():
     now = datetime.now(timezone.utc)
-    if os.environ.get("ALWAYS_COLLECT") != "yes" and is_fresh(read_json(DATA_DIR / "status.json", {}), now):
+    cities = read_json(CITIES_FILE, [])
+    collected = {city["id"] for city in read_json(DATA_DIR / "latest.json", {"cities": []})["cities"]}
+    is_same_list = collected == {city["id"] for city in cities}  # a new city should not wait an hour
+    if os.environ.get("ALWAYS_COLLECT") != "yes" and is_same_list and is_fresh(read_json(DATA_DIR / "status.json", {}), now):
         print("skipped: the readings are still fresh")
         return
     status = collect(
-        cities=read_json(CITIES_FILE, []),
+        cities=cities,
         data_dir=DATA_DIR,
         now=now,
         simulate_failure=os.environ.get("SIMULATE_FAILURE") or "none",

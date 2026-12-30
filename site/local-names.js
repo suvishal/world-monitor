@@ -33,5 +33,19 @@ const LOCAL_NAMES = {
   "surat": ["gu", "સુરત"], "thanjavur": ["ta", "தஞ்சாவூர்"], "thiruvananthapuram": ["ml", "തിരുവനന്തപുരം"], "thrissur": ["ml", "തൃശ്ശൂർ"],
   "tiruchirappalli": ["ta", "திருச்சிராப்பள்ளி"], "tirunelveli": ["ta", "திருநெல்வேலி"], "tiruvannamalai": ["ta", "திருவண்ணாமலை"], "ujjain": ["hi", "उज्जैन"],
   "vadodara": ["gu", "વડોદરા"], "varanasi": ["hi", "वाराणसी"], "vasai-virar": ["mr", "वसई-विरार"], "vellore": ["ta", "வேலூர்"],
-  "vijayapura": ["kn", "ವಿಜಯಪುರ"], "vijayawada": ["te", "విజయవాడ"], "visakhapatnam": ["te", "విశాఖపట్నం"], "warangal": ["te", "వరంగల్"]
+  "vijayapura": ["kn", "ವಿಜಯಪುರ"], "vijayawada": ["te", "విజయవాడ"], "visakhapatnam": ["te", "విశాఖపట్నం"], "warangal": ["te", "వరంగల్"],
+  "panaji": ["kok", "पणजी"], "agartala": ["bn", "আগরতলা"], "silvassa": ["gu", "સેલવાસ"], "sri-vijaya-puram": ["hi", "श्री विजय पुरम"],
+  "kavaratti": ["ml", "കവരത്തി"], "gangtok": ["ne", "गान्तोक"], "dibrugarh": ["as", "ডিব্ৰুগড়"], "silchar": ["as", "শিলচৰ"],
+  "tezpur": ["as", "তেজপুৰ"], "kokrajhar": ["as", "কোকৰাঝাৰ"], "bhagalpur": ["hi", "भागलपुर"], "muzaffarpur": ["hi", "मुजफ्फरपुर"],
+  "gaya": ["hi", "गया"], "purnia": ["hi", "पूर्णिया"], "malda": ["bn", "মালদা"], "cooch-behar": ["bn", "কোচবিহার"],
+  "ayodhya": ["hi", "अयोध्या"], "lakhimpur": ["hi", "लखीमपुर"], "jaisalmer": ["hi", "जैसलमेर"], "barmer": ["hi", "बाड़मेर"],
+  "sri-ganganagar": ["hi", "श्री गंगानगर"], "alwar": ["hi", "अलवर"], "sagar": ["hi", "सागर"], "rewa": ["hi", "रीवा"],
+  "khandwa": ["hi", "खंडवा"], "balaghat": ["hi", "बालाघाट"], "jagdalpur": ["hi", "जगदलपुर"], "ambikapur": ["hi", "अंबिकापुर"],
+  "bhawanipatna": ["or", "ଭବାନୀପାଟଣା"], "jeypore": ["or", "ଜୟପୁର"], "angul": ["or", "ଅନୁଗୋଳ"], "baripada": ["or", "ବାରିପଦା"],
+  "chandrapur": ["mr", "चंद्रपूर"], "latur": ["mr", "लातूर"], "ratnagiri": ["mr", "रत्नागिरी"], "parbhani": ["mr", "परभणी"],
+  "bhuj": ["gu", "ભુજ"], "junagadh": ["gu", "જૂનાગઢ"], "palanpur": ["gu", "પાલનપુર"], "shivamogga": ["kn", "ಶಿವಮೊಗ್ಗ"],
+  "hassan": ["kn", "ಹಾಸನ"], "karwar": ["kn", "ಕಾರವಾರ"], "kadapa": ["te", "కడప"], "anantapur": ["te", "అనంతపురం"],
+  "srikakulam": ["te", "శ్రీకాకుళం"], "adilabad": ["te", "ఆదిలాబాద్"], "khammam": ["te", "ఖమ్మం"], "ramanathapuram": ["ta", "இராமநாதபுரம்"],
+  "theni": ["ta", "தேனி"], "pithoragarh": ["hi", "पिथौरागढ़"], "joshimath": ["hi", "जोशीमठ"], "manali": ["hi", "मनाली"],
+  "kupwara": ["ur", "کپواڑہ"], "hisar": ["hi", "हिसार"], "bathinda": ["pa", "ਬਠਿੰਡਾ"], "dumka": ["hi", "दुमका"]
 };

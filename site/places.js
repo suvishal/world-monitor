@@ -42,8 +42,11 @@ function keepPlace(place) {
   try { localStorage.setItem("places", JSON.stringify(places)); } catch { /* it still works, just without remembering */ }
 }
 
+const onMap = {}; // places added on this visit, so they can be added again when latest.json is refreshed
+
 // Add a place to the loaded cities, with no readings yet.
 function addPlace(place, cities) {
+  onMap[place.id] = place;
   if (cities.some((city) => city.id === place.id)) return;
   const nothing = { values: null, source_time: null, collected_at: null, flags: [], stale: true, stale_reason: "live readings have not arrived" };
   cities.push({ ...place, air: { ...nothing }, heat: { ...nothing }, water: { ...nothing } });

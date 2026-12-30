@@ -57,6 +57,38 @@ def on_the_way(calls, days=EVERY_DAY):
     return run(f"trainsOnTheWay({json.dumps([days, 20260101, 20271231, calls])}, {json.dumps(STATIONS)}, {WEDNESDAY_0030})")
 
 
+def board(calls, stops=5, km="STATION_KM"):
+    """Two stations 5 and 40 km away. calls: { station: [[number, arrives, leaves]] }"""
+    square = {"stations": {"N": ["Near", 5, 0], "M": ["Mid", 6, 0], "F": ["Far", 40, 0]},
+              "trains": {"1": ["EXP", "Start", "End", 64, 20260101, 20271231, stops]}, "calls": {"N": [], "M": [], "F": [], **calls}}
+    return run(f"makeBoard({{lon: 0}}, [{json.dumps(square)}], {km}, (a, b) => Math.abs(a.lon - b.lon))")
+
+
+def test_a_board_shows_the_longest_stop_on_the_day_it_is_reached():
+    found = board({"N": [["1", 1735, 1745]], "M": [["1", 1750, 1752]], "F": [["1", 1800, 1900]]})
+    assert found["rows"] == [["1", "EXP", "Start", "End", 295, 305, 1, 20260101, 20271231, "Near"]]  # Sunday's train, on Monday
+
+
+def test_a_train_that_starts_here_has_no_arrival():
+    [row] = board({"N": [["1", 60, 90]], "M": [["1", None, 50]]})["rows"]
+    assert row[4] is None and row[5] == 50 and row[6] == 64
+
+
+def test_a_train_that_never_leaves_the_place_is_left_out():
+    assert board({"N": [["1", None, 50]], "M": [["1", 60, None]]}, stops=2)["rows"] == []
+
+
+def test_a_far_search_uses_only_the_nearest_station():
+    found = board({"M": [["1", 60, 90]]}, km="FAR_STATION_KM")
+    assert found["nearest"]["name"] == "Near" and found["rows"] == []
+
+
+def test_squares_cover_the_distance():
+    assert run("squaresAround({lat: 18.5, lon: 73.5}, 15)") == ["18_73"]
+    assert run("squaresAround({lat: 18.95, lon: 73.5}, 15)") == ["18_73", "19_73"]
+    assert len(run("squaresAround({lat: 18.5, lon: 73.5}, 60)")) == 9
+
+
 def test_a_train_is_placed_between_two_stations():
     [place] = on_the_way([["A", 0, 0], ["B", 60, 70], ["C", 100, 100]])
     assert (place["lon"], place["lat"]) == (71, 15)

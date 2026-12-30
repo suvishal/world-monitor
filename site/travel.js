@@ -15,6 +15,8 @@ const OLD_FIX = 600;                      // seconds; a bus silent for longer is
 const MOST_BUS_NETWORKS = 3;
 const SHOW_ROWS = 8;
 const DAY_MINUTES = 1440;
+const STATION_KM = 15;
+const FAR_STATION_KM = 60;
 const AIRLINES = {
   IGO: "IndiGo", AIC: "Air India", AXB: "Air India Express", AKJ: "Akasa Air", SEJ: "SpiceJet", LLR: "Alliance Air", SDG: "Star Air",
   UAE: "Emirates", QTR: "Qatar Airways", ETD: "Etihad", SIA: "Singapore Airlines", BAW: "British Airways", DLH: "Lufthansa",
@@ -44,6 +46,46 @@ function nextTrains(board, way, time) {
     const weekday = (now.weekday + (at < Math.floor(now.minutes) ? 1 : 0)) % 7;
     return runsOn(days, weekday) ? [{ number, name, place: way === "in" ? from : to, at, wait, station }] : [];
   }).sort((a, b) => a.wait - b.wait);
+}
+
+// The names of the one-degree squares that lie within this distance, such as "18_73".
+function squaresAround({ lat, lon }, km) {
+  const up = km / 111;
+  const across = up / Math.cos(lat * Math.PI / 180);
+  const names = [];
+  for (let y = Math.floor(lat - up); y <= Math.floor(lat + up); y += 1) {
+    for (let x = Math.floor(lon - across); x <= Math.floor(lon + across); x += 1) names.push(`${y}_${x}`);
+  }
+  return names;
+}
+
+// Days are bits: Monday 1, Tuesday 2 ... Sunday 64. A Sunday train reaches a later city on Monday.
+const daysLater = (days, count) => (count % 7 ? daysLater(((days << 1) | (days >> 6)) & 127, (count % 7) - 1) : days);
+
+// One row for each train that calls near this place. nearest: the closest station and how far it is.
+function makeBoard(city, parts, km, distance) {
+  const stations = parts.flatMap((part) => Object.entries(part.stations).map(([code, [name, lon, lat]]) => (
+    { name, away: distance(city, { lat, lon }), calls: part.calls[code], trains: part.trains })))
+    .filter((station) => station.away <= km).sort((a, b) => a.away - b.away);
+  if (!stations.length) return { rows: [], nearest: null };
+  const used = km > STATION_KM ? stations.slice(0, 1) : stations;
+  const found = {}; // { train number: its calls here }
+  for (const { name, calls, trains } of used) {
+    for (const [number, arrives, leaves] of calls) {
+      (found[number] = found[number] || { about: trains[number], calls: [] }).calls.push({ name, arrives, leaves });
+    }
+  }
+  const rows = Object.entries(found).flatMap(([number, { about, calls }]) => {
+    const [title, from, to, days, start, end, stops] = about;
+    if (calls.length === stops) return []; // it never leaves this place
+    // A train may stop several times in one city. Show its main stop: the first, the last or the longest.
+    const main = calls.find(({ arrives, leaves }) => arrives === null || leaves === null)
+      || calls.reduce((best, next) => (next.leaves - next.arrives > best.leaves - best.arrives ? next : best));
+    const daysOn = Math.floor((main.arrives ?? main.leaves) / DAY_MINUTES);
+    const time = (minutes) => (minutes === null ? null : minutes % DAY_MINUTES);
+    return [[number, title, from, to, time(main.arrives), time(main.leaves), daysLater(days, daysOn), start, end, main.name]];
+  });
+  return { rows, nearest: used[0] };
 }
 
 // Where the timetable puts a train now. A long route can have several of the same train on the way at once,
@@ -94,6 +136,8 @@ const readBuses = (answers) => answers.flatMap(({ buses = [] }) => buses).filter
 const travel = { on: null, city: null, way: "out", points: [], updated: null, problem: null, timer: null, started: 0, round: 0, lastFlightAsk: 0, choosingUntil: 0, train: null };
 const stopLists = {};  // what we learned about each city's buses, by city id
 const boards = {};     // train timetables, by city id
+const squares = {};    // the squares of the map those are made from
+let squareNames = null;
 const runs = {};       // train stops, by the first two digits of the number
 
 // Ask one of the live services. Their own words explain a refusal best.
@@ -107,11 +151,19 @@ async function askTravel(url) {
 const busUrl = (path, values) => `${BUS_API}/${path}?${new URLSearchParams(values)}`;
 const here = (city) => ({ lat: city.lat.toFixed(4), lon: city.lon.toFixed(4) });
 
+// Stations within 15 km serve the place. If there are none, use the nearest one within 60 km.
 async function loadTrains(city) {
-  // The timetable covers our own cities. Another town uses the nearest one's.
-  const near = ourCities().reduce((best, next) => (kmBetween(city, next) < kmBetween(city, best) ? next : best));
-  if (kmBetween(city, near) > 25) throw new Error("we only have train times for the cities on our list");
-  boards[city.id] = boards[city.id] || await loadJson(`data/trains/cities/${near.id}.json`) || [];
+  if (boards[city.id]) return;
+  squareNames = squareNames || await loadJson("data/trains/squares.json");
+  for (const km of [STATION_KM, FAR_STATION_KM]) {
+    const names = squaresAround(city, km).filter((name) => squareNames.includes(name));
+    for (const name of names) squares[name] = squares[name] || await loadJson(`data/trains/squares/${name}.json`);
+    const board = makeBoard(city, names.map((name) => squares[name]), km, kmBetween);
+    if (board.rows.length || km === FAR_STATION_KM) {
+      boards[city.id] = board;
+      return;
+    }
+  }
 }
 
 // Which bus networks serve this place, and the stops near its middle.
@@ -302,12 +354,14 @@ function trainRows(city) {
     return node;
   }));
   const wait = (minutes) => (minutes < 60 ? `in ${minutes} min` : `in ${Math.floor(minutes / 60)} h ${minutes % 60} min`);
-  return [ways, trainCard(), ...rowsOf(nextTrains(board, travel.way, Date.now()), (train) => row(clock(train.at),
+  const far = board.nearest?.away > STATION_KM
+    ? el("p", { textContent: `The nearest station is ${board.nearest.name}, about ${Math.round(board.nearest.away)} km away.` }) : "";
+  return [ways, far, trainCard(), ...rowsOf(nextTrains(board.rows, travel.way, Date.now()), (train) => row(clock(train.at),
     `${travel.way === "in" ? "From" : "To"} ${train.place}`, `${train.number} ${train.name} · ${train.station} · ${wait(train.wait)}`, () => followTrain(train.number)),
-  "No trains in the next 24 hours in our timetable."),
-  el("p", { className: "muted" }, "Tap a train to see where the timetable puts it now. India's railways publish no open live positions, so for delays, platforms and cancellations use the official ",
+  board.nearest ? "No trains in the next 24 hours in our timetable." : `No railway station within ${FAR_STATION_KM} km.`),
+  board.rows.length ? el("p", { className: "muted" }, "Tap a train to see where the timetable puts it now. India's railways publish no open live positions, so for delays, platforms and cancellations use the official ",
     outsideLink("https://enquiry.indianrail.gov.in/mntes/", "National Train Enquiry System"), ". Local trains in Mumbai and Chennai are missing. Timetable: community copy by P. Radha Krishna, through ",
-    outsideLink("https://github.com/reclaimchennai/India_GTFS", "India_GTFS"), ".")];
+    outsideLink("https://github.com/reclaimchennai/India_GTFS", "India_GTFS"), ".") : ""];
 }
 
 function trainCard() {

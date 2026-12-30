@@ -1,10 +1,11 @@
 # World Monitor
 
-A public map of estimated air quality, heat and rainfall for 124 Indian cities, refreshed about every hour,
-with local news for each city, a 3D view of every city and a few official live cameras,
+A public map of estimated air quality, heat and rainfall across India: 192 cities in every state and territory,
+refreshed every hour or two, and about 6,900 more towns that load live when you look at them.
+It has local news for each city, a 3D view of every place and a few official live cameras,
 trains, buses and flights in and out of each place,
 and a map of radio signals: rain radar, telecom masts, public Wi-Fi and LoRa gateways.
-Search any town or village in India for its live readings and the week ahead, in plain words for everyday life or farming.
+Pick a state, or search any town or village, for its live readings and the week ahead, in plain words for everyday life or farming.
 
 **Live map:** https://suvishal.github.io/world-monitor/
 
@@ -55,6 +56,9 @@ flowchart LR
 | `site/map.js` | The map, its dots and the 3D view |
 | `site/kinds.js` | Levels, colours and advice for air, heat and water |
 | `site/cameras.json` | Hand-checked list of live cameras |
+| `collector/towns.py` | Run by hand: builds the list of every town from GeoNames |
+| `site/towns.js` | Finds towns by name, state or distance |
+| `site/data/towns.json` | Every town's name and position, without readings |
 | `site/data/latest.json` | Newest reading per city, for the map |
 | `site/data/history/<city>.json` | One city's last 8 days, for the charts |
 | `site/data/news.json` | Headlines from the last 7 days |
@@ -65,7 +69,11 @@ flowchart LR
 | Decision | Why | Cost |
 |---|---|---|
 | Files instead of a database | Free, no server to run, and Git keeps every version | Poor for complex queries or frequent writes |
-| One request per city per API | A failure affects one city only | 248 requests an hour (5,952 a day; the free limit is 10,000) |
+| One request per city per API | A failure affects one city only | About 8,800 requests a day; the free limit is 10,000, so there is little room for more cities |
+| Tier 3 places are asked every second round | Asking all 192 every round would pass the free limit | Their shared readings can be nearly two hours old |
+| Other towns are never collected. The visitor's browser asks for them | 6,900 towns every hour would be 330,000 requests a day | No history, charts or news for them |
+| One file with every town, loaded only when needed | One 130 KB download gives instant search, states and the nearest town | A visitor who only looks at one state still loads the whole list |
+| Trains are stored by map square, not by city | Any town gets a train board, not only our cities | Busy squares are bigger (Kolkata: about 140 KB compressed) |
 | One history file per city | Opening a city downloads one small file, not every city's data | Older days are only in the Git history |
 | Heat and rainfall from one request | No extra API calls | If weather fails, both go stale |
 | News from GDELT's open files, not its search service | The search service refused most of our requests. The files have never refused one | We download about 5 MB per 15 minutes and filter it ourselves |
@@ -77,8 +85,8 @@ flowchart LR
 | Retry only timeouts, network errors, invalid JSON and 5xx (3 attempts) | These are often temporary. A 4xx is not | A few seconds slower during trouble |
 | Stop asking a source after HTTP 429, or 5 failures in a row | The source is failing, not one city | Remaining cities wait for the next run |
 | Reading identity = city + kind + source time | Running twice cannot create duplicates | If the model revises an hour, we keep the first value |
-| The page loads live readings only for the city you open, then its neighbours on the map | Like a game that loads the world around the player: nobody pays for places they never look at. A city costs 2 requests, then 1 for each neighbour (12 at most). Anything under 30 minutes old is not asked for again | The checks exist in Python and JavaScript, so a test compares them. The PM2.5 jump check only runs on collected readings |
-| The rest of India comes from one shared hourly copy | It costs visitors no requests, however many there are | Those readings can be an hour old or more |
+| The page loads live readings only for the city you open, then its neighbours on the map: up to 12 cities and the 12 biggest towns | Like a game that loads the world around the player: nobody pays for places they never look at. A city costs 2 requests, then 1 for each neighbour (24 at most). Anything under 30 minutes old is not asked for again | The checks exist in Python and JavaScript, so a test compares them. The PM2.5 jump check only runs on collected readings |
+| The rest of India comes from one shared copy | It costs visitors no requests, however many there are | Those readings can be an hour old or more |
 | A Clock workflow that restarts itself | GitHub's schedule skipped most runs | Needs an environment with a wait timer, and stops itself if the timer is missing |
 | The week ahead is loaded only when its box comes near the screen | It costs 2 requests, and a device keeps it for an hour | A redraw in a new tab asks again |
 | Farming shows forecasts and known limits, not crop advice | Good advice depends on the crop, soil and stage. We link to the government's Kisan Call Centre instead | Farmers must still judge for themselves |
@@ -155,23 +163,29 @@ These are simple project rules, not health advice.
 
 ## Cities
 
-8 tier 1 and 116 tier 2 cities. "Tier" has no single legal definition, so this uses the government's
+8 tier 1, 116 tier 2 and 68 smaller places. "Tier" has no single legal definition, so this uses the government's
 house-rent classes (X is tier 1, Y is tier 2) as listed on
 [Wikipedia](https://en.wikipedia.org/wiki/Classification_of_Indian_cities), which may differ slightly
 from the official order. Coordinates come from Open-Meteo's geocoding API.
+
+We chose the 68 smaller places ("tier 3" in our files) by hand to fill gaps. Before them, 12 states and territories had no place at all.
+Now all 36 have one, and 94% of the towns we know are within 100 km of one.
+
+Every other town comes from [GeoNames](https://www.geonames.org/). Update that list with `python -m collector.towns`, then commit `site/data/towns.json`.
 
 ## Limitations
 
 - **Water shows rainfall, not water level.** On 2026-12-28 the two official reservoir sources could not be
   used from GitHub's machines: India-WRIS timed out and the Central Water Commission site answered HTTP 401.
-- Only 8 of the 124 cities have a camera, two more cameras are elsewhere, and 8 of the 15 cameras show places of worship. We judged YouTube
+- Only 8 of the 192 cities have a camera, two more cameras are elsewhere, and 8 of the 15 cameras show places of worship. We judged YouTube
   owners from channel names, not by contacting them. Six cameras send recent pictures, not video.
 - The site cannot tell whether a camera is streaming right now. If it is offline, the player says so.
 - 3D buildings come from OpenStreetMap volunteers. Many are missing or have guessed heights.
-- Local city names: 97 of 124 match [GeoNames](https://www.geonames.org/). The other 27 have not been checked by a reader.
+- Local city names: 132 of 180 match [GeoNames](https://www.geonames.org/). The other 48 have not been checked by a reader. 12 cities have none, mostly in the North-East.
+- GeoNames is incomplete. Some towns are missing, misspelt or listed under an old district, and a few entries are suburbs. Villages are found only by searching.
 - News is matched automatically, so a few headlines will be off topic. It is English only, and small cities
   often have none.
-- Outside Europe, the air model has a grid of about 45 km and updates every 12 hours. It cannot show neighbourhood differences.
+- Outside Europe, the air model has a grid of about 45 km and updates every 12 hours. It cannot show neighbourhood differences, and towns close together often show the same air.
 - The AQI comes directly from Open-Meteo. It covers gases as well as particles, and may not match the PM values shown for the same hour.
 - GitHub can delay or drop scheduled runs, even with four tries an hour, so "hourly" is a target.
 - Live readings fill the page, not the 7-day charts or the PM2.5 jump check. Those use collected readings only.
@@ -219,6 +233,7 @@ When something breaks, see [RUNBOOK.md](RUNBOOK.md). Past incidents go in [INCID
 ## Credits
 
 - [Weather and air quality data by Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Air quality comes from the Copernicus Atmosphere Monitoring Service (CAMS).
+- Towns and districts: [GeoNames](https://www.geonames.org/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), through [geonamescache](https://pypi.org/project/geonamescache/) and [cities.json](https://github.com/lutangar/cities.json). Changes: accents removed, our own cities left out.
 - Live buses and bus times: the operators, via [reclaim.city](https://maps.reclaim.city/). Flights: [AvioADSB](https://avioadsb.org) (CC BY-NC 4.0). Train timetable: P. Radha Krishna's community GTFS, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS).
 - Cell tower data from [OpenCellID](https://opencellid.org), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is `cells.json`. Changes: counted per city centre.
 - Masts and public Wi-Fi: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), so `masts.json` and `wifi.json` are under the [ODbL](https://opendatacommons.org/licenses/odbl/). LoRa gateways: Packet Broker. We found no licence stated for that data. Rain radar: RainViewer.

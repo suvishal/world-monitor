@@ -4,6 +4,7 @@
 // The checks are the same as in collector/readings.py. tests/test_live.py compares the two.
 
 const KEEP_LIVE_FOR = 30 * 60 * 1000;  // a reading collected more recently than this is not asked for again
+const KEEP_SAVED_FOR = 24 * 60 * 60 * 1000;
 const ASK_AGAIN_AFTER = 2 * 60 * 1000; // wait this long after a failure
 
 const LIVE_SOURCES = {
@@ -95,7 +96,11 @@ const loaded = readLoaded(); // { cityId: { kind: entry } }
 const asked = {};            // when we last asked, so a failing city is not asked again and again
 
 function readLoaded() {
-  try { return JSON.parse(localStorage.getItem("loaded")) || {}; } catch { return {}; }
+  try {
+    // Readings from before yesterday are of no use, and there can be thousands of towns.
+    const isRecent = ([, entries]) => Object.values(entries).some((entry) => Date.now() - Date.parse(entry.collected_at) < KEEP_SAVED_FOR);
+    return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("loaded")) || {}).filter(isRecent));
+  } catch { return {}; }
 }
 
 // Put what this device has loaded into the shared copy, wherever it is newer.

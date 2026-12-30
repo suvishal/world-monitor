@@ -2,17 +2,19 @@
 
 const HOUR = 3600 * 1000;
 const STALE_AFTER = 3 * HOUR;       // the same limit as the collector
-const FAR_AWAY = 300;               // km; further than this from every city, we cannot guess one
+const FAR_AWAY = 300;               // km; further than this from every place, we cannot guess one
+const IN_THE_CITY = 10;             // km from the middle of one of our cities
 const REFRESH_EVERY = 10 * 60 * 1000;
 const HISTORY_DAYS = 7;
 const HEADLINES = 5;
+const MORE_TOWNS = 10;
 const GREY = { light: ["#cfcfcf", "#111111"], dark: ["#5a5a5a", "#ffffff"] };
 
 const COLORS = ["var(--series-1)", "var(--series-2)"];
 const TABS = { cities: "Cities", news: "News", cameras: "Cameras", signals: "Signals" };
 
 const state = {
-  kind: "air", cityId: null, tab: "cities", search: "", level: null, headlines: HEADLINES, is3d: false,
+  kind: "air", cityId: null, tab: "cities", search: "", area: "", level: null, headlines: HEADLINES, is3d: false,
   latest: null, status: null, news: null, cameras: [], problem: null, drawnKind: null,
   live: null, // null, "loading" or the reason the last live request failed
   myCity: null, // the visitor's own city, remembered on this device
@@ -81,6 +83,7 @@ function drawMap() {
     const entry = city[state.kind];
     const value = entry.values && entry.values[kind.main];
     const level = entry.values && !staleReason(entry) ? levelOf(state.kind, value) : null;
+    if (city.isPlace && !entry.values && city.id !== state.cityId) return null; // its empty circle is enough
     const hidden = state.level !== null && level !== kind.levels[state.level];
     return hidden ? null : {
       type: "Feature", geometry: { type: "Point", coordinates: [city.lon, city.lat] },
@@ -257,19 +260,68 @@ function citiesTab() {
   search.setAttribute("aria-label", "Search any city, town or village");
   const list = el("div", { className: "quilt" });
   const everywhere = el("div", { className: "everywhere" });
-  search.addEventListener("input", () => { state.search = search.value; fillList(list); offerSearch(everywhere); });
+  const towns = el("div", { className: "everywhere" });
+  const update = () => { fillList(list); offerSearch(everywhere); fillTowns(towns); };
+  search.addEventListener("input", () => { state.search = search.value; update(); });
   search.addEventListener("keydown", (event) => { if (event.key === "Enter") searchEverywhere(everywhere); });
-  fillList(list);
-  offerSearch(everywhere);
-  return [el("label", { className: "search" }, icon("search"), search), everywhere, list];
+  const names = [...new Set(ourCities().map((city) => city.state))].sort(); // we have a city in every one
+  const areas = el("select", { ariaLabel: "State or territory", className: "area", onchange: () => { state.area = areas.value; update(); showArea(); } },
+    el("option", { value: "", textContent: "All of India" }), ...names.map((name) => el("option", { value: name, textContent: name, selected: name === state.area })));
+  update();
+  return [el("label", { className: "search" }, icon("search"), search), areas, everywhere, list, towns];
 }
+
+// Move the map to the chosen state.
+async function showArea() {
+  if (!state.area) {
+    cityMap.goTo(null);
+    return;
+  }
+  const area = state.area;
+  const towns = await loadTowns().catch(() => []);
+  const inside = [...ourCities().filter((city) => city.state === area), ...findTowns(towns, area, "")];
+  if (area === state.area) cityMap.lookAt(inside.map((place) => [place.lon, place.lat]));
+}
+
+// Towns beyond our own cities: those in the chosen state, or those that match the search.
+let townsShown = 0;
+async function fillTowns(box) {
+  const { area, search } = state;
+  const isWanted = area || search.trim().length >= 2;
+  townsShown = MORE_TOWNS;
+  box.replaceChildren();
+  if (!isWanted) return;
+  try {
+    await loadTowns();
+  } catch (error) {
+    box.replaceChildren(el("p", { textContent: `The list of towns could not be loaded (${error.message}).` }));
+    return;
+  }
+  if (area === state.area && search === state.search) drawTowns(box);
+}
+
+function drawTowns(box) {
+  const found = findTowns(allTowns, state.area, state.search);
+  if (!found.length) {
+    box.replaceChildren();
+    return;
+  }
+  const more = found.length > townsShown
+    ? button({ onclick: () => { townsShown += 5 * MORE_TOWNS; drawTowns(box); } }, icon("chevron-right"), `Show more (${(found.length - townsShown).toLocaleString("en-IN")} left)`) : "";
+  box.replaceChildren(el("h3", { textContent: `${found.length.toLocaleString("en-IN")} ${found.length === 1 ? "town" : "towns"}${state.area ? ` in ${state.area}` : ""}` }),
+    el("p", { className: "muted", textContent: "Biggest first. Readings load when you open one." }), placeRows(found.slice(0, townsShown)), more);
+}
+
+const placeRows = (list) => el("ul", {}, ...list.map((place) =>
+  el("li", {}, button({ onclick: () => openPlace(place) }, icon("map-pin"),
+    el("span", {}, place.name, el("small", { textContent: place.state })), icon("chevron-right")))));
 
 // Looking beyond our own cities takes a request, so it waits for a tap or the Enter key.
 function offerSearch(box) {
   const name = state.search.trim();
   box.hidden = name.length < 2;
   if (state.found && state.found.name === name) showFound(box);
-  else box.replaceChildren(button({ onclick: () => searchEverywhere(box) }, icon("map-pin"), `Find “${name}” anywhere in India`));
+  else box.replaceChildren(button({ onclick: () => searchEverywhere(box) }, icon("map-pin"), `Search villages too for “${name}”`));
 }
 
 async function searchEverywhere(box) {
@@ -290,9 +342,7 @@ function showFound(box) {
     box.replaceChildren(el("p", { textContent: `No town or village called “${name}” was found. Try another spelling, or a bigger place nearby.` }));
     return;
   }
-  box.replaceChildren(el("h3", { textContent: "Anywhere in India" }), el("ul", {}, ...found.map((place) =>
-    el("li", {}, button({ onclick: () => openPlace(place) }, icon("map-pin"),
-      el("span", {}, place.name, el("small", { textContent: place.state })), icon("chevron-right"))))));
+  box.replaceChildren(el("h3", { textContent: "Anywhere in India" }), placeRows(found));
 }
 
 function openPlace(place) {
@@ -311,6 +361,7 @@ function fillList(list) {
   const value = (city) => (city[state.kind].values ? city[state.kind].values[kind.main] : -Infinity);
   const cities = ourCities()
     .filter((city) => [city.name, city.state, ...city.also].some((name) => name.toLowerCase().includes(wanted)))
+    .filter((city) => !state.area || city.state === state.area)
     .filter((city) => state.level === null ||
       (!staleReason(city[state.kind]) && levelOf(state.kind, value(city)) === kind.levels[state.level]))
     .sort((a, b) => value(b) - value(a) || a.name.localeCompare(b.name));
@@ -320,7 +371,7 @@ function fillList(list) {
   groups.push(["Stale or missing", null, cities.filter((city) => staleReason(city[state.kind]))]);
   const blocks = groups.filter(([, , members]) => members.length).map(([name, level, members]) =>
     el("section", {}, el("h3", { textContent: name }), el("ul", {}, ...members.map((city) => el("li", {}, tile(city, level))))));
-  list.replaceChildren(...(blocks.length ? blocks : [el("p", { className: "muted", textContent: "None of our cities match." })]));
+  list.replaceChildren(...(blocks.length ? blocks : [el("p", { className: "muted", textContent: "None of our main cities match." })]));
 }
 
 function tile(city, level) {
@@ -601,6 +652,12 @@ function readAddress() {
   state.cityId = state.latest && cityById(cityId) ? cityId : null;
 }
 
+// A dot on the map is one of our cities, or a town that nobody has opened yet.
+function pickOnMap(id) {
+  if (cityById(id)) selectCity(id);
+  else openPlace(allTowns.find((town) => town.id === id));
+}
+
 function selectCity(cityId) {
   state.cityId = cityId;
   state.headlines = HEADLINES;
@@ -649,21 +706,27 @@ function findMe() {
   const finding = new Promise((resolve) => navigator.geolocation.getCurrentPosition(
     ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
     ({ code }) => resolve({ refused: code === 1 }), { maximumAge: 10 * 60 * 1000, timeout: 15000 }));
-  finding.then((here) => {
+  Promise.all([finding, loadTowns().catch(() => [])]).then(([here, towns]) => {
     if (here.lat === undefined) {
       showCard("Your location", `${here.refused ? "Your browser did not share it." : "It could not be found."} Search for your city, then choose “Set as my city”.`);
       return;
     }
-    const city = ourCities().reduce((best, next) => (kmBetween(here, next) < kmBetween(here, best) ? next : best));
+    // One of our cities has more to show, so it wins if the visitor is in it. Otherwise the nearest town does.
+    const ours = nearestTo(here, ourCities(), kmBetween);
+    const city = kmBetween(here, ours) < IN_THE_CITY ? ours : nearestTo(here, [ours, ...towns], kmBetween);
     const km = Math.round(kmBetween(here, city));
     if (km > FAR_AWAY) {
-      showCard("Your location", `You seem to be ${km.toLocaleString("en-IN")} km from the nearest city we cover. Search for one instead.`);
+      showCard("Your location", `You seem to be ${km.toLocaleString("en-IN")} km from the nearest place we cover. Search for one instead.`);
       return;
+    }
+    if (city.isPlace) {
+      keepPlace(city);
+      addPlace(city, state.latest.cities);
     }
     setMyCity(city.id);
     selectCity(city.id);
     if (km > 25) {
-      showCard("Nearest city", `${city.name} is the closest city we cover, about ${km} km from you. For a closer forecast, search for your own town or village.`);
+      showCard("Nearest town", `${city.name} is the closest town we know, about ${km} km from you. For a closer forecast, search for your own village.`);
       closeCardSoon();
     }
   });
@@ -698,14 +761,14 @@ async function refresh() {
     else if (name === "latest" || name === "status") state.problem = "The newest data could not be loaded.";
   });
   if (!state.latest) return;
-  for (const id of [state.cityId, state.myCity]) if (places[id]) addPlace(places[id], state.latest.cities);
+  for (const place of Object.values(onMap)) addPlace(place, state.latest.cities);
   applyLoaded(state.latest.cities);
 }
 
 // Like a game that loads the world around the player:
 // 1. the city the visitor opened loads first, with all three readings;
-// 2. then its neighbours on the map, for the chosen view only;
-// 3. the rest of India stays as our shared hourly copy, and costs no requests.
+// 2. then its neighbours on the map, cities and the biggest towns, for the chosen view only;
+// 3. the rest of India stays as our shared copy, and costs no requests.
 async function loadAround(showLayer = false) {
   if (!state.latest) return;
   const city = state.cityId && cityById(state.cityId);
@@ -716,7 +779,11 @@ async function loadAround(showLayer = false) {
     await (showLayer ? whileLoading(`Getting live readings for ${city.name}`, work) : work);
   }
   const shown = Object.keys(LIVE_SOURCES).find((name) => LIVE_SOURCES[name].kinds.includes(state.kind));
-  await loadAndDraw([[shown, cityMap.nearby(state.latest.cities)]]);
+  if (!cityMap.isClose()) return;
+  cityMap.showTowns(await loadTowns().catch(() => [])); // without the list, our cities still work
+  const around = cityMap.nearby(ourCities(), allTowns);
+  for (const place of around) if (place.isPlace) addPlace(place, state.latest.cities);
+  await loadAndDraw([[shown, [...new Set(around.map((place) => cityById(place.id)))]]]);
 }
 
 async function loadAndDraw(requests) {
@@ -744,7 +811,7 @@ const isTyping = () => Boolean(document.activeElement) && document.activeElement
 async function start() {
   let arriving = null;
   const onArrive = () => { clearTimeout(arriving); arriving = setTimeout(loadAround, 400); }; // wait until the map rests
-  const mapStarted = cityMap.start(selectCity, onArrive).catch((error) => {
+  const mapStarted = cityMap.start(pickOnMap, onArrive).catch((error) => {
     // Everything except the map still works without WebGL.
     document.getElementById("map").replaceChildren(el("p", { className: "map-problem",
       textContent: `The map could not start (${error.message}). The city list still works.` }));

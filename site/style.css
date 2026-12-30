@@ -270,3 +270,6 @@ footer { display: grid; gap: .5rem; margin-top: 2.4rem; padding-top: 1rem; font-
 .travel-search input, .travel select { min-width: 0; width: 100%; min-height: 48px; padding: 0 .9rem; font: inherit; color: var(--ink); background: var(--wash); border: 0; border-radius: 0; }
 .travel-search button { flex: none; min-height: 48px; padding: 0 1.2rem; font-weight: 600; color: var(--surface); background: var(--ink); }
 #signal-key i.moving { background: #111; border: 2px solid #fff; border-radius: 50%; }
+.area { min-width: 0; width: 100%; min-height: 48px; padding: 0 .9rem; font: inherit; color: var(--ink); background: var(--wash); border: 0; border-radius: 0; }
+.everywhere:empty { display: none; }
+.everywhere .muted { margin: .2rem 0 .8rem; }

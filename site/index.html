@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>World Monitor: air, heat, water and news in Indian cities</title>
-  <meta name="description" content="Hourly air, heat and rainfall estimates, local news, 3D views and live cameras for 124 Indian cities.">
+  <meta name="description" content="Hourly air, heat and rainfall estimates, local news, 3D views and live cameras for every town in India.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%230c0c0c' d='M0 0h32v32H0z'/><path fill='white' d='M5 14h4v13H5zM11 5h4v22h-4zM17 10h4v17h-4zM23 19h4v8h-4z'/></svg>">
   <!-- Runs before the page is drawn, so dark mode never flashes white. -->
   <script src="theme.js"></script>
@@ -39,7 +39,7 @@
         Do not use them for medical or safety decisions. Times are in IST.</p>
       <p><a href="https://open-meteo.com/">Weather and air quality data by Open-Meteo.com</a>
         (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), with air quality from
-        Copernicus Atmosphere Monitoring Service (CAMS). The city you open, and its neighbours on the map, load live from Open-Meteo. The rest is our hourly copy. Any town or village is looked up through Open-Meteo in <a href="https://www.geonames.org/">GeoNames</a>. If you share your location, it stays on your device. We add stale marks, rain totals and unusual-reading flags.
+        Copernicus Atmosphere Monitoring Service (CAMS). The place you open, and its neighbours on the map, load live from Open-Meteo. The rest is our own copy, refreshed every hour or two. The list of towns comes from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0), and villages are looked up there through Open-Meteo. If you share your location, it stays on your device. We add stale marks, rain totals and unusual-reading flags.
         Headlines are found through <a href="https://www.gdeltproject.org/">the GDELT Project</a> and belong to their
         publishers. Camera streams belong to their owners; some are shown through <a href="https://www.windy.com/webcams">Windy.com</a>.
         <a href="https://github.com/suvishal/world-monitor">Code and method</a></p>
@@ -67,6 +67,7 @@
   <script src="live.js"></script>
   <script src="week.js"></script>
   <script src="places.js"></script>
+  <script src="towns.js"></script>
   <script src="signals.js"></script>
   <script src="travel.js"></script>
   <script src="map.js"></script>
