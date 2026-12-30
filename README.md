@@ -121,7 +121,7 @@ source directly, again every 20 seconds, and pauses after 10 minutes or while th
 | | Source | Live? | What to know |
 |---|---|---|---|
 | Buses | [reclaim.city](https://api.reclaim.city/docs/), no key | Yes, where the operator's buses are tracked | Other cities show the timetable only, or nothing. Free to use with credit. The positions belong to the operators, so we show them and never store them |
-| Flights | [AvioADSB](https://avioadsb.org), no key, CC BY-NC 4.0 | Yes | Volunteers' receivers, so many flights are missing. 100 requests a day for each network. We judge "arriving" and "leaving" from height and climb. Private aircraft are left out |
+| Flights | [AvioADSB](https://avioadsb.org), no key, CC BY-NC 4.0 | Yes | Volunteers' receivers, and many flights are missing: on 30 December 2026 it had 0 aircraft near Hyderabad when adsb.lol had 22 and adsb.fi 19. Those two do not let a web page read them directly. 100 requests a day for each network. We judge "arriving" and "leaving" from height and climb. Private aircraft are left out |
 | Trains | A community copy of the railways' timetable, through [India_GTFS](https://github.com/reclaimchennai/India_GTFS) | **No** | India's railways publish no open live positions. We show where the timetable puts a train and link to the official NTES site. The source states no licence |
 
 Tapping one draws its way on the map: solid where it has been, dotted where it is going, with a picture where it is now.

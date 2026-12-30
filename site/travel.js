@@ -620,14 +620,16 @@ function busCredit(info) {
     ". The map shows buses going both ways. The list shows buses leaving the stop.");
 }
 
+const fullerMap = (city) => outsideLink(`https://globe.adsb.fi/?lat=${city.lat}&lon=${city.lon}&zoom=9`, `See more flights near ${city.name} at adsb.fi`);
+
 function flightRows(city) {
   if (!travel.updated) return [];
   const order = ["Arriving", "Leaving", "On the ground", "Flying low nearby", "Passing over"];
   const flights = [...travel.points].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.km - b.km);
   return [journeyCard(), ...rowsOf(flights, (flight) => row(flight.callsign, flight.leg ? `${flight.leg.from.name} to ${flight.leg.to.name}` : `${flight.airline || "Flight"}, route unknown`,
     [flight.status, flight.leg ? flight.airline : "", flight.type, `${Math.round(flight.km)} km away`, `${flight.metres.toLocaleString("en-IN")} m up`, `${flight.speed} km/h`].filter(Boolean).join(" · "),
-    () => chooseFlight(flight.callsign)), "No airline flights heard right now. That can also mean no volunteer has a receiver nearby."),
-  el("p", { className: "muted" }, "Within 185 km. Tap a flight to see its way. Aircraft do not send their route, so we look up the flight number in an open list. If it is not there, “arriving” and “leaving” are judged from height. Many flights are missing, because few people in India run receivers. ",
-    outsideLink(`https://globe.adsb.fi/?lat=${city.lat}&lon=${city.lon}&zoom=9`, "See a fuller map at adsb.fi"),
-    ". Data: ", outsideLink("https://avioadsb.org", "AvioADSB"), " (", outsideLink("https://creativecommons.org/licenses/by-nc/4.0/", "CC BY-NC 4.0"), "). Routes: ", outsideLink("https://github.com/vradarserver/standing-data", "Virtual Radar Server"), ". Not for safety use.")];
+    () => chooseFlight(flight.callsign)), "Our free flight source has nothing here right now. That does not mean the sky is empty: it misses many flights that other maps show."),
+  flights.length ? "" : el("p", {}, fullerMap(city)),
+  el("p", { className: "muted" }, "Within 185 km. Tap a flight to see its way. Aircraft do not send their route, so we look up the flight number in an open list. If it is not there, “arriving” and “leaving” are judged from height. Many flights are missing from our source. ",
+    ...(flights.length ? [fullerMap(city), ". "] : []), "Data: ", outsideLink("https://avioadsb.org", "AvioADSB"), " (", outsideLink("https://creativecommons.org/licenses/by-nc/4.0/", "CC BY-NC 4.0"), "). Routes: ", outsideLink("https://github.com/vradarserver/standing-data", "Virtual Radar Server"), ". Not for safety use.")];
 }
