@@ -74,12 +74,13 @@ export default {
     const place = readPlace(url.searchParams);
     if (!place) return reply(400, { error: "lat and lon must be a place in India" });
 
+    const hasKey = Boolean(env.ADSBLOL_KEY); // says if a key is saved, never what it is
     try {
       const { time, planes } = await getPlanes(place, env.ADSBLOL_KEY);
       const age = (Date.now() - time) / 1000; // a remembered position is older than it was when we got it
-      return reply(200, { ac: planes.map((plane) => ({ ...plane, seen_pos: plane.seen_pos + age })) });
+      return reply(200, { hasKey, ac: planes.map((plane) => ({ ...plane, seen_pos: plane.seen_pos + age })) });
     } catch (error) {
-      return reply(Date.now() < restUntil ? 429 : 502, { error: error.message });
+      return reply(Date.now() < restUntil ? 429 : 502, { hasKey, error: error.message });
     }
   },
 };

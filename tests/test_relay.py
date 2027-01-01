@@ -91,4 +91,5 @@ def test_the_key_goes_to_adsb_lol_and_nowhere_else():
       const answer = await ask("/flights?lat=19.1&lon=72.9");
       show([before, keySent, JSON.stringify(answer)]);""")
     assert before is None and after == "pretend-key"
+    assert json.loads(body)["body"]["hasKey"] is True
     assert "pretend-key" not in body

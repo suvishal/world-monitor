@@ -80,6 +80,7 @@ These come straight from the source to the visitor's browser. Our collector is n
 4. Few flights, and the credit under the list says AvioADSB: the relay did not answer or heard nothing. Open its address with `/flights?lat=17.4&lon=78.5`.
    - `"ac": [...]` with aircraft: it works.
    - "answered 429" or "used up for now": the limit is used up. Without a key this is common. With one, wait until tomorrow.
+   - `"hasKey": false`: Cloudflare has no secret called `ADSBLOL_KEY`. No `hasKey` at all: Cloudflare runs an old version, so deploy again.
    - "answered 401" or "403": the key is wrong or has run out. Get a new one and save it in Cloudflare → **world-monitor-relay** → **Settings** → **Variables and Secrets** as the secret `ADSBLOL_KEY`.
    - "answered 5xx": adsb.lol is down.
    - No answer: Cloudflare dashboard → **Workers & Pages** → **world-monitor-relay** → look at the last build and the logs.
