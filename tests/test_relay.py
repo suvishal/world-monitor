@@ -14,11 +14,12 @@ const asked = [];
 let source = () => Response.json({ ac: [
   { flight: "IGO2433 ", lat: 17.6, lon: 78.6, alt_baro: 10700, seen_pos: 2, ownOp: "someone" },
   { flight: "VTABC", lat: 17.5, lon: 78.4 }, { flight: "AIC5", alt_baro: 100 }, { lat: 17, lon: 78 }] });
-globalThis.fetch = async (url) => { asked.push(url); return source(); };
+let keySent, env = {};
+globalThis.fetch = async (url, { headers }) => { asked.push(url); keySent = headers["x-api-key"] ?? null; return source(); };
 const { default: worker } = await import(WORKER);
 const SITE = "https://suvishal.github.io";
 const ask = async (query, origin = SITE, method = "GET") => {
-  const response = await worker.fetch(new Request(`https://relay.example${query}`, { method, headers: origin ? { Origin: origin } : {} }));
+  const response = await worker.fetch(new Request(`https://relay.example${query}`, { method, headers: origin ? { Origin: origin } : {} }), env);
   return { status: response.status, allowed: response.headers.get("Access-Control-Allow-Origin"), body: await response.json() };
 };
 const show = (value) => console.log(JSON.stringify(value));
@@ -80,3 +81,14 @@ def test_a_failure_is_reported_and_not_remembered():
       const first = await ask("/flights?lat=17.4&lon=78.5");
       source = () => Response.json({ ac: [] });
       show([first.status, (await ask("/flights?lat=17.4&lon=78.5")).status]);""") == [502, 200]
+
+
+def test_the_key_goes_to_adsb_lol_and_nowhere_else():
+    before, after, body = run("""
+      await ask("/flights?lat=17.4&lon=78.5");
+      const before = keySent;
+      env = { ADSBLOL_KEY: "pretend-key" };
+      const answer = await ask("/flights?lat=19.1&lon=72.9");
+      show([before, keySent, JSON.stringify(answer)]);""")
+    assert before is None and after == "pretend-key"
+    assert "pretend-key" not in body

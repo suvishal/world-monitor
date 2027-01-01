@@ -144,7 +144,8 @@ A browser lets a page read another site's data only if that site allows it, with
 - **One limit for everyone.** adsb.lol gives 500 answers a day without a key, and all visitors share them. The page asks every 30 seconds and the relay remembers an answer for 25 seconds, so people looking at the same area share it. One place watched without a break would use the day's answers in about 4 hours.
 - **It is not needed.** If the relay fails, hears nothing, or has used up its limit, the page asks AvioADSB itself.
 - **It passes on little.** Only GET, only places in India rounded to about 11 km, only airline flights. Browsers let only our page read it. This does not stop someone's own program from using up the limit.
-- **It has no secrets** and stores nothing on disk.
+- **One secret, which is optional.** Without a key, adsb.lol counts by internet address, and Cloudflare's are shared with strangers: in our first test only 4 of 12 requests got through. A free key gives us our own limit. It is saved in Cloudflare as the secret `ADSBLOL_KEY` and never reaches the page or this repository.
+- **It stores nothing on disk.**
 
 It is separate from GitHub Pages: Cloudflare deploys it from the `relay` folder when that folder changes. The page finds it through `FLIGHT_RELAY` in `site/travel.js`; while that is empty, the relay is not used.
 

@@ -7,6 +7,9 @@
 //
 // adsb.lol gives 500 free answers a day, shared by all our visitors. So the relay remembers each answer for
 // 25 seconds, and visitors looking at the same area share it.
+//
+// Without a key, adsb.lol counts by internet address, and Cloudflare's addresses are shared with strangers who use up
+// the same limit. A key gives us our own limit. It is saved in Cloudflare as the secret ADSBLOL_KEY, never in this file.
 
 const SOURCE = "https://api.adsb.lol/v2/point";
 const MILES = 100;                // nautical miles around the place, the same as the page uses
@@ -33,8 +36,9 @@ function keepAirlines({ ac = [] }) {
       { flight: flight.trim(), lat, lon, alt_baro, baro_rate, track, gs, t, desc, seen_pos }));
 }
 
-async function askSource(place) {
-  const response = await fetch(`${SOURCE}/${place}/${MILES}`, { headers: { "User-Agent": "world-monitor" }, signal: AbortSignal.timeout(10000) });
+async function askSource(place, key) {
+  const headers = { "User-Agent": "world-monitor", ...(key ? { "x-api-key": key } : {}) };
+  const response = await fetch(`${SOURCE}/${place}/${MILES}`, { headers, signal: AbortSignal.timeout(10000) });
   if (response.status === 429) {
     restUntil = Date.now() + (Number(response.headers.get("Retry-After")) || 600) * 1000;
   }
@@ -42,7 +46,7 @@ async function askSource(place) {
   return keepAirlines(await response.json());
 }
 
-async function getPlanes(place) {
+async function getPlanes(place, key) {
   const now = Date.now();
   for (const [key, { time }] of answers) {
     if (now - time > FRESH_FOR) answers.delete(key);
@@ -50,14 +54,14 @@ async function getPlanes(place) {
   if (!answers.has(place)) {
     if (now < restUntil) throw new Error("the free limit of adsb.lol is used up for now");
     // Only finished answers are shared. Cloudflare does not let one visitor's request wait for another's.
-    const planes = await askSource(place);
+    const planes = await askSource(place, key);
     answers.set(place, { time: Date.now(), planes });
   }
   return answers.get(place);
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) { // env holds the secrets saved in Cloudflare
     const origin = request.headers.get("Origin");
     const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: {
       "Content-Type": "application/json", "Cache-Control": "no-store", Vary: "Origin",
@@ -71,7 +75,7 @@ export default {
     if (!place) return reply(400, { error: "lat and lon must be a place in India" });
 
     try {
-      const { time, planes } = await getPlanes(place);
+      const { time, planes } = await getPlanes(place, env.ADSBLOL_KEY);
       const age = (Date.now() - time) / 1000; // a remembered position is older than it was when we got it
       return reply(200, { ac: planes.map((plane) => ({ ...plane, seen_pos: plane.seen_pos + age })) });
     } catch (error) {

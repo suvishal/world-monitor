@@ -79,8 +79,9 @@ These come straight from the source to the visitor's browser. Our collector is n
 3. Trains missing or wrong: the timetable is old. Run `python -m collector.trains`, then `node collector/tracks.mjs`, and commit the result.
 4. Few flights, and the credit under the list says AvioADSB: the relay did not answer or heard nothing. Open its address with `/flights?lat=17.4&lon=78.5`.
    - `"ac": [...]` with aircraft: it works.
-   - "used up for now": wait until tomorrow.
-   - "adsb.lol answered 4xx or 5xx": adsb.lol is down or refuses Cloudflare.
+   - "answered 429" or "used up for now": the limit is used up. Without a key this is common. With one, wait until tomorrow.
+   - "answered 401" or "403": the key is wrong or has run out. Get a new one and save it in Cloudflare → **world-monitor-relay** → **Settings** → **Variables and Secrets** as the secret `ADSBLOL_KEY`.
+   - "answered 5xx": adsb.lol is down.
    - No answer: Cloudflare dashboard → **Workers & Pages** → **world-monitor-relay** → look at the last build and the logs.
 
 ## Failure drill

@@ -6,7 +6,7 @@
 //   Flights  live positions from volunteers' receivers: adsb.lol through our relay (relay/worker.js), else AvioADSB
 
 const BUS_API = "https://api.reclaim.city/transit/v1";
-const FLIGHT_RELAY = "";                  // the address of our relay on Cloudflare; empty means there is none
+const FLIGHT_RELAY = "https://world-monitor-relay.suvishalkumarsesetti.workers.dev"; // relay/worker.js on Cloudflare; empty means there is none
 const FLIGHT_API = "https://avioadsb.org/v1/point"; // asked when the relay is missing, failing or empty
 const FLIGHT_MILES = 100;                 // nautical miles; the most the free service allows
 const REFRESH = { trains: 30000, buses: 20000, flights: 30000 }; // flights: both sources have a small daily limit
